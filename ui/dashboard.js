@@ -13,15 +13,15 @@ export function welcome(m){
   const receipt=(src,name,amt)=>`<div>${sourceMark(src,true)}<span>${name}</span><b>${amt}</b></div>`;
   return `<section class="welcome">
     <div class="heroCopy">
-      <h2>一笔消费，<br>只算一次<span>。</span></h2>
-      <p>把微信、支付宝和银行卡账单放在一起，<br>看清每个月自己花了多少。</p>
+      <h2>多平台账单，<br>合成<span>一本账</span>。</h2>
+      <p>微信、支付宝和银行卡一起记。<br>同一笔消费只算一次，看看这个月花了多少。</p>
       <div class="actions">${btn('goImport','导入账单','Upload','btn primary')}${setup}</div>
       <div class="welcomeTip">${btn('demo','先看演示','Play','link')}<span>${cards.length?'导入时会按尾号匹配已登记的卡':'添加银行卡只需卡号后四位'}</span></div>
     </div>
     <div class="example" aria-label="示例，两条 68 元的流水合并为一笔消费">
       <div class="samplePaper">
         <div class="receiptTitle">${i('ReceiptText',19)} 合并示例 <span>2 → 1</span></div>
-        ${receipt('wx','微信支付','¥68.00')}${receipt('cmb','招商银行','¥68.00')}
+        ${receipt('wx','微信支付','¥68.00')}${receipt('bank','银行卡','¥68.00')}
         <div class="receiptSum"><span>实际支出</span><strong>¥68.00</strong></div>
         <div class="receiptEnd" aria-hidden="true">${i('GitMerge',15)} 已合并 <span></span></div>
       </div>
@@ -46,7 +46,7 @@ export function estimateReasons(m){
     items.push({title:s.reviewCount+' 项待核对',detail:details.join('，')+'。核对后金额可能变动。',action:'reviewTab',tab:'pending',link:'去核对',icon:'GitMerge'});
   }
   if(m.alertFiles>0)items.push({title:m.alertFiles+' 份账单有导入提示',detail:'请查看导入历史，检查是否有遗漏或无法识别的交易。',action:'importHistory',link:'看导入历史',icon:'FileSpreadsheet'});
-  const names=s.counts.slice(0,3).filter(c=>!c.count).map(c=>({wx:'微信',ali:'支付宝',cmb:m.book.multi?'银行卡':'招行'})[c.source]);
+  const names=s.counts.slice(0,3).filter(c=>!c.count).map(c=>({wx:'微信',ali:'支付宝',cmb:'银行卡'})[c.source]);
   if(names.length)items.push({title:names.length===1?names[0]+'暂无流水':'部分来源暂无流水',detail:periodWord(m)+'未见'+names.join('、')+'的流水。如果没有使用这些方式，不需要补录。',action:'coverage',link:'看账单来源',icon:'Files'});
   return items;
 }
@@ -84,7 +84,7 @@ function coverage(m){
   const pending=[s.pending.length?s.pending.length+' 对疑似重复暂按两笔算':'',s.flags.length?s.flags.length+' 笔收支待确认':''].filter(Boolean).join('，');
   const sourceButtons=s.counts.filter(c=>c.source!=='manual'||c.count).map(c=>
     c.source==='cmb'&&(c.count||s.card.count)?`<button data-action="filterSource" data-source="cmb" class="sourceLine cardShortcut" title="银行原始流水 ${c.count} 条，查看微信、支付宝及银行单列付款">
-      <span class="sourceText">${sourceMark(m.book.multi?'bank':'cmb',true)}${m.book.multi?'银行卡付款':'招行卡付款'}</span><b>${s.card.provisional?'暂计 ':''}${money(s.card.paid,m)}</b>${i('ChevronRight',13)}</button>`:
+      <span class="sourceText">${sourceMark('bank',true)}银行卡付款</span><b>${s.card.provisional?'暂计 ':''}${money(s.card.paid,m)}</b>${i('ChevronRight',13)}</button>`:
     `<button data-action="filterSource" data-source="${c.source}" class="sourceLine ${c.count?'':'missing'}" title="${c.count?'查看该来源明细':periodWord(m)+'未见该来源流水'}">${sourceText(m.book.multi&&c.source==='cmb'?'bank':c.source,true)}<span>${c.count?c.count+' 条':'暂无'}</span></button>`).join('');
   return `<div class="coverage">
     <div class="sources">${sourceButtons}<button type="button" class="sourceMore" data-action="coverage" aria-label="核对账单来源" title="核对账单来源">${i('ListChecks',16)}<span>来源核对</span></button></div>

@@ -51,9 +51,9 @@ test('招行收支分栏和制表符，拒绝同一行双向或外币',()=>{
   assert.deepEqual(result.rows.map(r=>[r.flow,r.cents,r.time]),[['out',170000,'12:12:12'],['in',2300,'08:16:00']]);
   assert.equal(result.issues.length,2);
 });
-test('招行正负数、正序逆序余额与断点提示',()=>{
+test('普通表格不以余额列猜发卡行，检查正序逆序余额与断点',()=>{
   const result=csv('记账日期,货币,交易金额,联机余额,交易摘要,对手信息\n2026-11-12,CNY,+200.00,500,转入,单位\n2026-11-12,CNY,-98.71,401.29,快捷支付,微信支付\n2026-11-13,CNY,-1.29,400,消费,公交\n合计,,,,,');
-  assert.equal(result.source,'cmb');assert.equal(result.rows[1].flow,'out');assert.equal(result.issues.length,0);
+  assert.equal(result.source,'bank');assert.equal(result.rows[0].issuer,'');assert.equal(result.rows[1].flow,'out');assert.equal(result.issues.length,0);
   assert.equal(checkBalances(result.rows),'');assert.equal(checkBalances(result.rows.slice().reverse()),'');
   result.rows[1].balance++;
   assert.ok(checkBalances(result.rows).includes('余额'));

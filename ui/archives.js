@@ -46,7 +46,7 @@ export async function openZip(file,ask){
   if(file.size>24*MiB) throw Error('压缩包超过 24 MB，请按月导入。');
   return withArchive(new Uint8Array(await file.arrayBuffer()),async entries=>{
     const selected=entries.filter(e=>!/(^|\/)(__MACOSX|\.|~\$)/i.test(e.filename)&&/\.(csv|tsv|txt|xlsx|pdf)$/i.test(e.filename));
-    if(!selected.length) throw Error('压缩包里没有可用的 CSV、XLSX、文本或招行 PDF 流水。请解压后检查文件格式。');
+    if(!selected.length) throw Error('压缩包里没有可用的 CSV、XLSX、文本或银行 PDF 流水。请解压后检查文件格式。');
     if(selected.length>12||selected.reduce((a,e)=>a+e.uncompressedSize,0)>48*MiB) throw Error('单包最多支持 12 份账单，解压后合计不超过 48 MB。请分批导入。');
     const outputs=[];
     let pass;

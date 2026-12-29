@@ -12,8 +12,17 @@ const cardTint=c=>{
   const n=Number(c.tail?.slice(-2)||0);
   return bankTones.get(c.bank)||['indigo','teal','rose','coral','plum'][n%5];
 };
+// Small illustrations stay clear of the chip and the card's last four digits.
+const motifs={
+  coral:'<g stroke="#fff5c9" stroke-width="2.4" stroke-linecap="round"><path d="M66 5v3m-12 2 2 2m20 0 2-2M49 20h3m28 0h3"/></g><circle cx="66" cy="21" r="10.5" fill="#ffdf73"/><path d="M61 20v1m10-1v1m-7 2q2 3 4 0" fill="none" stroke="#943e31" stroke-width="1.9" stroke-linecap="round"/>',
+  teal:'<circle cx="71" cy="17" r="9" fill="#ffdf87"/><path fill="#d7f6e7" d="m32 38 21-24 9 10 6-4 20 18Z"/><path fill="#408672" d="m29 42 22-21 4 4 7-1 6 5 9-3 6 9 14 5v6Z"/><path d="m64 33 18-14 14 12v12H75Z" fill="#245950"/>',
+  indigo:'<path d="M62 14q-4-2 0-6m8 6q-4-2 0-6" fill="none" stroke="#fff9e8" stroke-width="2.5" stroke-linecap="round"/><path d="M75 20c10-4 8 10-1 8" fill="none" stroke="#fff5d9" stroke-width="3"/><path d="M54 18h22q0 15-10 15h-3q-9 0-9-15Z" fill="#fff5d9"/><ellipse cx="65" cy="19" rx="9" ry="2" fill="#8b543e"/>',
+  rose:'<path d="M67 35q-1-8 1-17M65 34q-9 1-12-7 10 0 12 7Z" fill="#b1e7d0" stroke="#b1e7d0" stroke-width="2"/><g fill="#fff6e5"><circle cx="68" cy="11" r="5"/><circle cx="75" cy="16" r="5"/><circle cx="73" cy="24" r="5"/><circle cx="63" cy="24" r="5"/><circle cx="61" cy="16" r="5"/></g><circle cx="68" cy="18" r="6" fill="#ffbf45"/>',
+  plum:'<path fill="#ffdf83" d="M70 6a13 13 0 1 0 9 20A15 15 0 0 1 70 6Z"/><path fill="#fffbe3" d="m79 7 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/>'
+};
 const walletThumb=c=>{
-  return `<span class="cardArt ${cardTint(c)} ${c.archived?'archived':''}" aria-hidden="true"><em></em><b>${c.tail||'••••'}</b></span>`;
+  const tint=cardTint(c);
+  return `<span class="cardArt ${tint} ${c.archived?'archived':''}" aria-hidden="true"><svg viewBox="0 0 96 60" focusable="false">${motifs[tint]}<path fill="var(--shade1)" d="M0 42Q22 28 50 34T96 32V60H0Z"/></svg><em></em><b>${h(c.tail||'••••')}</b></span>`;
 };
 export function fundPicker(cards,current=''){
   return options({'':'未指定',...Object.fromEntries(cards.filter(c=>!c.archived||current===c.id).map(c=>[c.id,labelCard(c)]))},current);
@@ -27,7 +36,7 @@ export function fundFilters(m){
 }
 export function fileSources(m){
   const cards=allCards(m).filter(c=>!c.archived);
-  return {'':'自动识别',wx:'微信支付',ali:'支付宝',bank:'银行卡通用表格',cmb:'招行一卡通',
+  return {'':'自动识别',wx:'微信支付',ali:'支付宝',bank:'银行卡（储蓄卡 / 信用卡）',
     ...Object.fromEntries(cards.map(c=>['card:'+c.id,labelCard(c)]))};
 }
 export function accountRank(m){
@@ -106,7 +115,7 @@ export function accountPage(m){
       <div class="detectedCards">${known.map((c,j)=>btn('suggestCard',h(labelCard(c)),'Plus','btn',`data-index="${j}"`)).join('')}</div>`:''}
     ${unbound.length?`<div class="methodsTitle"><h2>未指定银行卡的账单</h2><span>早期导入的账单可整份指定，无需重新导入。</span></div>
       <section class="card pendingBanks">${unbound.map(b=>`<div class="managedRow">
-        <div class="clip"><strong>${h(b.name)}</strong><small>${b.rows.length} 条流水 · ${b.source==='cmb'?'招商银行一卡通':'银行卡'}</small></div>
+        <div class="clip"><strong>${h(b.name)}</strong><small>${b.rows.length} 条流水 · 银行卡</small></div>
         ${btn('bindBatch','指定银行卡','Link2','btn subtle',`data-id="${b.id}"`)}</div>`).join('')}</section>`:''}
     ${retired.length?`<details class="retired"><summary>已停用的银行卡（${retired.length}）</summary><div class="card bankRegistry">${retired.map(item).join('')}</div></details>`:''}
     <p class="helpTail">信用卡消费按消费日期记账。明确标注的信用卡还款按内部转账处理，手续费、年费和利息支出另计。停用后保留历史记录。</p></div>`;
@@ -144,11 +153,11 @@ export function importAccounts(file,m){
   }
   return (file.groups||[]).map(g=>{
     const desc=[g.hint.bank||'银行未标注',cardTypes[g.hint.type]||'',g.hint.tail?'尾号 '+g.hint.tail:'未读到尾号'].filter(Boolean).join(' · ');
-    const mapped=g.auto?'尾号已匹配':g.card?'已指定':g.legacy?'招行一卡通':g.mismatch?'与所选卡不符':g.eligible.length>1&&g.hint.tail?'尾号重复':'请选择银行卡';
+    const mapped=g.auto?'尾号已匹配':g.card?'已指定':g.legacy?'尚未分卡':g.mismatch?'与所选卡不符':g.eligible.length>1&&g.hint.tail?'尾号重复':'请选择银行卡';
     const values=Object.fromEntries(g.eligible.map(c=>[c.id,labelCard(c)+(c.archived?'（已停用）':'')]));
     return `<div class="importAccount ${g.required?'needsCard':''}">
       <div><b>${mapped}</b><span>${h(desc)} · ${g.rows.length} 条</span></div>
-      <div class="bindInputs"><label>对应银行卡<select aria-label="对应银行卡" data-map-card="${g.key}">${options({'':g.legacy?'保留为招行一卡通，稍后分卡':'请选择银行卡',...values},g.card?.id||'')}</select></label>
+      <div class="bindInputs"><label>对应银行卡<select aria-label="对应银行卡" data-map-card="${g.key}">${options({'':g.legacy?'暂不指定，稍后分卡':'请选择银行卡',...values},g.card?.id||'')}</select></label>
       ${g.signed&&!g.legacy?`<label>金额规则${g.remembered?'（沿用上次）':''}<select aria-label="金额规则" data-map-sign="${g.key}">${options({minus:'负数为支出',plus:'正数为支出'},g.positive?'plus':'minus')}</select></label>`:''}
       ${btn('newCard','添加卡','Plus','link',`data-group="${g.key}"`)}</div>
       <small>${g.required?'请选择对应卡后再导入。':''}支出 ${money(g.payments,m)}　退款 ${money(g.refunds,m)}${g.incomes?'　收入 '+money(g.incomes,m):''}　内部转账 ${g.transfers} 笔${g.unclear?'　'+g.unclear+' 笔入账用途不明，暂不计收支，请到对账中心核对':''}</small>

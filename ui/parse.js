@@ -1,4 +1,4 @@
-import {readBank,readType,readTail} from './accounts.js';
+import {readBank,readType,readTail,CMB} from './accounts.js';
 import {clean, label, norm, mask, amount, dateTime, parseTime, uuid, sources} from './values.js';
 
 export function decodeText(bytes) {
@@ -95,8 +95,7 @@ function identify(table,header,name) {
   if(!hasOwner&&(/收\/付款方式|交易订单号|商家订单号/.test(h)||/对方账号/.test(h)&&/商品说明/.test(h)&&/收\/支/.test(h)||/支付宝/.test(pre)))return 'ali';
   if(!hasOwner&&(/商户单号|当前状态/.test(h)&&/支付方式|交易单号/.test(h)||/微信支付/.test(pre)))return 'wx';
   if(hasOwner||credit&&/入账|记账|交易日|账单/.test(h))return 'bank';
-  if(/联机余额/.test(h)&&!credit&&(!bank||bank==='招商银行')||/招商银行.*(流水|一卡通)/.test(pre)&&!credit)return 'cmb';
-  if(/招商银行|招行|一卡通|cmb/i.test(name)&&!credit)return 'cmb';
+  if(bank===CMB&&!credit)return 'cmb';
   if(bank||/记[账帐]日期|对手信息|对方户名|对方账户名称|银行流水号|交易摘要|借方发生额|贷方发生额|借方金额|贷方金额|入账金额|账单金额|交易币种|借贷方向|借贷标志|借贷标识|余额|收入金额|支出金额/.test(h))return 'bank';
   if(/微信|wechat/i.test(name)) return 'wx';
   if(/支付宝|alipay/i.test(name)||/商品说明/.test(h)) return 'ali';
@@ -127,10 +126,10 @@ export function parseTable(table, {name='',source='',location=''}={}) {
   const isStatement=selected==='cmb'||selected==='bank';
   if(isStatement&&['wx','ali'].includes(guess)&&cols.ownCard==null)throw Error('这份表格看起来是微信或支付宝账单，请用平台入口导入。');
   const head=statementIntro(table,header);
-  const fileBank=selected==='cmb'?'招商银行':readBank(head)||readBank(name);
+  const fileBank=selected==='cmb'?CMB:readBank(head)||readBank(name);
   const fileType=selected==='cmb'?'debit':readType(head)||readType(name)||(/信用卡/.test(table[header.index].join(' '))?'credit':'');
   if(selected==='cmb'&&(readType(head+name)==='credit'||[readBank(head),readBank(name)].some(v=>v&&v!==fileBank)))
-    throw Error('请选择「银行卡通用表格」或具体的银行卡，不要选招行一卡通。');
+    throw Error('银行卡信息不符。请使用自动识别，或选择对应的银行卡。');
   const own=head.split('\n').filter(s=>!/对方|交易对手|收款人/.test(s)&&/卡号|账号|尾号|后四位|末四位/.test(s));
   const headerTails=[...new Set(own.map(s=>readTail(s)).filter(Boolean))];
   const fileTail=headerTails.length===1?headerTails[0]:!headerTails.length&&/卡号|尾号|末四位|后四位/.test(name)?readTail(name):'';
@@ -160,7 +159,7 @@ export function parseTable(table, {name='',source='',location=''}={}) {
     if(new Set(issuers).size>1||new Set(types).size>1){issue('本方卡号与发卡行或卡种冲突，已跳过');continue;}
     const issuer=isStatement?issuers[0]||fileBank:'';
     const cardType=isStatement?types[0]||fileType:'';
-    if(selected==='cmb'&&(issuer!=='招商银行'||cardType==='credit'))throw Error('这份表格包含其他银行或信用卡，请使用「银行卡通用表格」。');
+    if(selected==='cmb'&&(issuer!==CMB||cardType==='credit'))throw Error('这份表格包含不同的发卡行或卡种，请选择「银行卡」后核对。');
     const ownValue=norm(cell('ownCard'));
     const cardTail=isStatement?(tailColumn&&/^\d{1,3}$/.test(ownValue)?ownValue.padStart(4,'0'):readTail(ownValue,true)||fileTail):'';
     let value=amount(cell('money')),flow=directionOf(cell('direction')),sign=0;

@@ -82,11 +82,12 @@ test('已匹配的零钱充值和普通收入均不计卡付款，单列的朝�
   assert.deepEqual([m.totals.net,m.totals.card.paid,m.totals.income],[35,35,5070]);
   assert.equal(select(m,'','transfer').length,3);assert.equal(select(m,'','income').length,2);
 });
-test('未匹配时只接受明确且独立的招行付款方式，不根据同额赎回猜测',()=>{
-  for(const method of ['零钱','余额','支付宝余额','招行信用卡','招商银行储蓄卡+余额','中国银行储蓄卡','银行卡','城市一卡通','招商银行与余额共同支付','']){
+test('未匹配时接受不同银行明确且独立的付款方式，不根据同额赎回猜测',()=>{
+  for(const method of ['零钱','余额','支付宝余额','招商银行储蓄卡+余额','中国银行储蓄卡+零钱','银行卡','城市一卡通','招商银行与余额共同支付','']){
     assert.equal(cardEvidence({...wx({method,peer:'招行'}),kind:'expense'}),'',method);
   }
-  assert.equal(cardEvidence({...wx({method:'招商银行储蓄卡(1234)+优惠券'}),kind:'expense'}),'platform');
+  for(const method of ['招商银行储蓄卡(1234)+优惠券','中国银行储蓄卡','建行信用卡','招行信用卡'])
+    assert.equal(cardEvidence({...wx({method}),kind:'expense'}),'platform',method);
   const m=view(create(wx({method:'零钱'}),sweep(),wx({method:'招商银行储蓄卡',status:'支付失败'})));
   check(m);assert.equal(m.totals.card.paid,0);assert.equal(m.totals.net,10000);
 });
@@ -105,8 +106,8 @@ test('朋友还款与商户退款分别列示，保留招行付款原额和个�
   assert.match(rowsPanel(m),/个人承担（退款前） <b>¥60\.00/);
   assert.match(rowsPanel(m),/承担 ¥60\.00/);
   const csv=toCsv(s.entries);
-  assert.match(csv,/,100\.00,0\.00,"招行有记录"/);
-  assert.match(csv,/,0\.00,10\.00,"招行有记录"/);
+  assert.match(csv,/,100\.00,0\.00,"银行有记录"/);
+  assert.match(csv,/,0\.00,10\.00,"银行有记录"/);
 });
 test('银行卡扣款存在候选时先按银行侧列一笔，不覆盖总账的人工判断',()=>{
   const w=wx(),b=bank({peer:'另一个商户'});
@@ -129,20 +130,20 @@ test('跨月合并按消费月份记一笔，跨月到账的退款按到账月�
   assert.equal(december.totals.card.paid,0);assert.equal(december.totals.card.net,-2000);
   assert.equal(december.totals.net,-2000);
 });
-test('卡付款按渠道与依据交叉核对，现金、其他银行卡和本人账户划转不计入',()=>{
+test('卡付款按渠道与依据交叉核对，跨行合计，零钱和本人账户划转不计入',()=>{
   const m=view(create(sweep(),bank(),wx(),wx({source:'ali',cents:3000,peer:'模拟面馆'}),
     bank({peer:'模拟商店',cents:1600}),wx({method:'工商银行储蓄卡',cents:3600}),wx({method:'零钱',cents:400})));
   check(m);
   const c=m.totals.card;
-  assert.equal(c.paid,14600);assert.equal(c.statement.cents,11600);
-  assert.equal(c.platform.cents,3000);assert.equal(m.totals.net,18600);
-  assert.deepEqual(c.bySource.map(x=>x.cents),[10000,3000,1600]);
+  assert.equal(c.paid,18200);assert.equal(c.statement.cents,11600);
+  assert.equal(c.platform.cents,6600);assert.equal(m.totals.net,18600);
+  assert.deepEqual(c.bySource.map(x=>x.cents),[13600,3000,1600]);
   assert.match(ledgerList(m),/仅平台标注/);
   assert.equal(filtered({...m,filter:{...m.filter,source:'direct'}}).length,1);
   assert.equal(cardSummary([]).net,0);
   m.hide=true;
   for(const html of [home(m),ledgerList(m),ledgerList({...m,filter:{...m.filter,source:'direct'}})]){
-    assert.doesNotMatch(html,/¥\s*\d|146\.00|116\.00/);
+    assert.doesNotMatch(html,/¥\s*\d|182\.00|116\.00/);
   }
 });
 test('极端情况，单靠朝朝宝不能把普通零钱付款变成银行卡扣款',()=>{

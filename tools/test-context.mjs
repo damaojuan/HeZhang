@@ -29,7 +29,7 @@ export async function start(opts={}) {
     if(!full.startsWith(root+path.sep)) return route.abort();
     try {
       const body=await fs.readFile(full);
-      const contentType=({'js':'text/javascript','css':'text/css','html':'text/html','svg':'image/svg+xml'})[path.extname(file).slice(1)]||'application/octet-stream';
+      const contentType=({'js':'text/javascript','css':'text/css','html':'text/html','svg':'image/svg+xml','png':'image/png'})[path.extname(file).slice(1)]||'application/octet-stream';
       await route.fulfill({contentType,body});
     }catch(e){console.log('missing',file);await route.fulfill({status:404,body:'missing'});}
   });

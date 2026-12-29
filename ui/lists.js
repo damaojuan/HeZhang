@@ -31,7 +31,7 @@ export function rowsPanel(m) {
   const onCard=m.filter.source==='cmb'||m.filter.source.startsWith('fund:'),cardExpense=onCard&&m.filter.kind==='expense';
   const metric=cardExpense?'付款原额':({income:'实际收入',refund:'退款合计',expense:'实际支出'})[m.filter.kind];
   const total=sum(rows,cardExpense?cardPaid:metric?personalAmount:onCard?cardNet:netAmount);
-  const part=onCard&&m.filter.cardPart?btn('clearPart',(m.filter.cardPart==='net'?'消费与退款':m.book.multi?cardPartName[m.filter.cardPart].replace('招行','银行'):cardPartName[m.filter.cardPart])+i('X',14),'','dayChip'):'';
+  const part=onCard&&m.filter.cardPart?btn('clearPart',(m.filter.cardPart==='net'?'消费与退款':cardPartName[m.filter.cardPart])+i('X',14),'','dayChip'):'';
   const recovered=cardExpense?sum(rows,cardRecovered):0;
   const caption=metric||(m.filter.source==='direct'?'未合并部分净支出':onCard?'筛选后个人净支出':'筛选后净支出');
   const summary=`<div class="detailSummary">${part}${m.filter.day?btn('clearDay',m.filter.day+i('X',14),'','dayChip'):''}<span>共 <b>${rows.length}</b> 笔</span><span>${caption} <b>${money(total,m)}</b></span>${recovered?`<span>个人承担（退款前） <b>${money(total-recovered,m)}</b></span>`:''}${m.totals.reviewCount?btn('reviewTab','去核对','CircleAlert','link warn-text','data-tab="pending"'):''}
@@ -46,7 +46,7 @@ export function ledgerList(m){
   ${f.source==='cmb'?cardOverview(m):f.source.startsWith('fund:')?focusFund(m):f.source==='direct'?directWarning(m):''}
   <div class="tabs" role="group" aria-label="收支类型">${tabs}</div>
   <div class="filters"><label class="search">${i('Search',17)}<input id="query" placeholder="搜索商户、说明、金额或订单号" type="search" autocomplete="off" maxlength="100" aria-label="搜索账单" value="${h(f.q)}"></label>
-    <select aria-label="账单来源" id="filterSource">${options({'':'全部来源',wx:'微信支付',ali:'支付宝',cmb:m.book.multi?'全部银行卡（含平台付款）':'招行卡（含平台付款）',direct:m.book.multi?'仅银行未合并流水':'仅招行未合并流水',manual:sources.manual,...fundFilters(m)},f.source)}</select>
+    <select aria-label="账单来源" id="filterSource">${options({'':'全部来源',wx:'微信支付',ali:'支付宝',cmb:'全部银行卡（含平台付款）',direct:'仅银行未合并流水',manual:sources.manual,...fundFilters(m)},f.source)}</select>
     <select aria-label="分类" id="filterCat">${options({'':'全部分类',...Object.fromEntries(categories.map(t=>[t,t]))},f.category)}</select>
     ${btn('clearFilter','重置','RotateCcw','link')}
   </div>
@@ -57,7 +57,7 @@ export function ledgerList(m){
 export function sourceRecord(r,m,full=false) {
   const meta=m.book.meta.get(r.id);
   const details=[r.desc!==r.peer?r.desc:'',r.type,r.method].filter(Boolean).join(' · ');
-  const sub=[r.status,r.memo].filter(Boolean).join(' · ');
+  const sub=[r.status,r.memo,r.statementMethod?'微信账单补全付款卡 · 画面原记为'+(r.capturedMethod||'未显示'):''].filter(Boolean).join(' · ');
   return `<div class="rawRecord">
     <div class="rawHead">${isBank(r)&&r.funding&&m.book.multi?`<span class="sourceText">${sourceMark(r.source,true)}${h(labelCard(r.funding))}</span>`:sourceText(r.source)}<span>${r.day} ${r.time||''}</span></div>
     <div class="rawTitle"><b title="${h(r.peer||r.desc)}">${h(r.peer||r.desc||r.type)}</b>

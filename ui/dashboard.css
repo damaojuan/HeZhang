@@ -2,7 +2,9 @@
 .welcome{display:flex;align-items:center;gap:28px;justify-content:space-between;padding:clamp(28px,3.2vw,50px) clamp(28px,4.1vw,70px);min-height:334px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
 .heroCopy{flex:1 1 auto}
 .heroCopy h2{font-size:clamp(34px,3.9vw,58px);letter-spacing:-.05em;font-weight:750;line-height:1.2}
-.heroCopy h2 span{color:var(--accent)}
+.heroCopy h2 span{position:relative;white-space:nowrap;color:var(--green)}
+.heroCopy h2 span::after{content:"";position:absolute;left:-2%;right:0;bottom:-.06em;height:.13em;border-radius:55% 40% 35% 60%;background:#f6b744;transform:rotate(-2deg)}
+.welcome{background:radial-gradient(ellipse at 94% 5%,color-mix(in srgb,#efae47 12%,transparent),transparent 66%),var(--surface)}
 .heroCopy p{font-size:15px;line-height:1.9;margin:16px 0 26px}
 .heroCopy .actions{flex-wrap:wrap}
 .heroCopy .btn{min-height:42px;padding:9px 17px}
@@ -251,7 +253,7 @@
   .plot{--axis:38px}
   .ticks>div>span{padding-right:5px}
   .heroCopy .actions,.titleGroup{flex-wrap:wrap}
-  .heroCopy br{display:none}
+  .heroCopy p br{display:none}
   .welcomeTip span{padding:0;border-left:0}
   .heroCopy .btn{padding-inline:12px}
   .estimateHint{font-size:12px}

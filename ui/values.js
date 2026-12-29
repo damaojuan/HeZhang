@@ -1,5 +1,5 @@
 // Money stays in integer fen. Dates stay on the statement's calendar, without a time zone conversion.
-export const sources = {wx:'微信支付', ali:'支付宝', cmb:'招商银行', bank:'银行卡', manual:'手工记录'};
+export const sources = {wx:'微信支付', ali:'支付宝', cmb:'银行卡', bank:'银行卡', manual:'手工记录'};
 export const kinds = {expense:'支出', income:'收入', refund:'退款', transfer:'内部转账', ignore:'不计收支'};
 export const categories = ['餐饮美食','交通出行','日用购物','居家住房','休闲娱乐','学习办公','医疗健康','通讯缴费','旅行住宿','人情往来','其他支出','工资薪金','其他收入','退款','内部转账','不计收支'];
 export const pad = n => String(n).padStart(2,'0');
@@ -73,4 +73,3 @@ export const sum = (items,fn=r=>r.cents) => {
   if(!Number.isSafeInteger(total)) throw Error('合计超出支持范围，请检查金额单位。');
   return total;
 };
-

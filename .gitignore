@@ -38,6 +38,12 @@
 !/docs/overview.png
 !/docs/cards.png
 !/docs/dark.png
+!/docs/media/
+/docs/media/*
+!/docs/media/hezhang.webp
+!/docs/media/overview-day.webp
+!/docs/media/overview-night.webp
+!/docs/media/example.webp
 !/templates/
 /templates/*
 !/templates/银行卡流水模板.xlsx
@@ -47,6 +53,8 @@
 !/ui/*.css
 !/ui/index.html
 !/ui/mark.svg
+!/ui/wechat.png
+!/ui/alipay.png
 !/ui/vendor/
 /ui/vendor/*
 !/ui/vendor/zip.js

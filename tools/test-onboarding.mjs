@@ -37,6 +37,8 @@ try{
  await page.keyboard.press('Escape');
  await main.locator('[data-action=guide][data-source=bank]').click();
  assert.equal(await page.locator('.formatSample').count(),1);
+ assert.equal(await page.locator('#modalTitle').innerText(),'银行卡账单格式');
+ assert.doesNotMatch(await page.locator('body').innerText(),/招商银行|招行|一卡通/);
  await page.keyboard.press('Escape');
  const checkFit=async width=>{
   await page.setViewportSize({width,height:830});
@@ -53,6 +55,10 @@ try{
  await nav('import');
  assert.ok((await page.locator('main').innerText()).includes('还没有导入记录'));
  await shot('files');
+ await main.locator('[data-action=guide][data-source=credit]').click();
+ assert.equal(await page.locator('#modalTitle').innerText(),'信用卡账单格式');
+ assert.match(await page.locator('dialog[open]').innerText(),/逐笔交易/);
+ await page.keyboard.press('Escape');
  await nav('home');
  await main.locator('.welcomeTip [data-action=demo]').click();
  await page.locator('.demoStrip').waitFor();

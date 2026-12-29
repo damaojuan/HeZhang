@@ -70,7 +70,7 @@ try{
   assert.equal(await loc('.tabs .on').getAttribute('data-value'),'expense');
   assert.equal(await label('.cardOriginal'),'¥319.50');
   assert.equal(await rows(),4);
-  assert.match(await label('.cardEvidenceList'),/有招行扣款 3 笔\s*¥303\.00\s*仅平台标注 1 笔\s*¥16\.50/);
+  assert.match(await label('.cardEvidenceList'),/有银行扣款 3 笔\s*¥303\.00\s*仅平台标注 1 笔\s*¥16\.50/);
   assert.match(await label('.cardOffset'),/¥15\.00[\s\S]*¥80\.00[\s\S]*¥224\.50/);
   assert.match(await label('.detailSummary'),/付款原额\s*¥319\.50/);
   assert.equal(await page.locator('.cardMarked').count(),1);

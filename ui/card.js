@@ -1,7 +1,7 @@
 // Card funding is a second view of reconciled entries. It never adds postings
 // to the book or changes how a wallet row is paired with a bank debit.
-import {walletFunding,fundingMethod} from './classify.js';
-import {isBank,isCertain,cardKey,isCmbDebit} from './accounts.js';
+import {fundingMethod} from './classify.js';
+import {isBank,isCertain,cardKey,isCmbDebit,hintFor} from './accounts.js';
 import {sum} from './values.js';
 
 const wallet=e=>e.source==='wx'||e.source==='ali';
@@ -21,16 +21,13 @@ export function cardEvidence(e){
   if(hasBankRecord(e))return 'statement';
   if(e.checkoutPending)return 'pending';
   if(e.source==='manual'&&e.funding?.id)return 'manual';
-  if(e.funding?.mixed||e.funding?.collision)return '';
   if(!wallet(e))return '';
-  if(isCertain(e.funding))return e.possible||e.attention?.includes('同额流水过多')?'pending':'platform';
-  if(walletFunding(e)!=='cmb')return '';
+  const card=e.funding||hintFor(e);
   const method=fundingMethod(e.method);
-  // A mixed payment is not evidence that the entire purchase was on this
-  // card. Do not infer funding from the counterparty, memo or a sweep amount.
-  if(/组合|共同支付|混合支付|多种方式|[+&]|同时支付|联合支付/.test(method))return '';
-  if(!/招商银行|招行|CMB/i.test(method)&&!/^一卡通(?:储蓄卡|借记卡)?(?:\(?\d{4}\)?)?$/.test(method))return '';
-  // Do not count an unconfirmed wallet candidate on top of a bank entry.
+  if(!card||card.mixed||card.collision||/组合|共同支付|混合支付|多种方式|[+&]|同时支付|联合支付|亲属卡|亲情卡|分期/.test(method))return '';
+  // An explicit bank + card type belongs in the all-card view. Without
+  // four digits it stays unassigned and is never ranked as a particular card.
+  if(!isCertain(card)&&!(card.bank&&card.type))return '';
   if(e.possible||e.attention?.includes('同额流水过多'))return 'pending';
   return 'platform';
 }
@@ -54,7 +51,7 @@ export function cardSummary(entries){
     const evidence=cardEvidence(e);
     if(!evidence)continue;
     if(evidence==='pending'){pending++;continue;}
-    const fund=e.funding||{bank:'招商银行',type:'debit',tail:''};
+    const fund=e.funding||{bank:'',type:'',tail:''};
     const key=fund.key||cardKey(fund);
     if(!funds.has(key))funds.set(key,{...fund,key,count:0,paid:0,recovered:0,refund:0,net:0,platform:0,manual:0});
     const item=funds.get(key);

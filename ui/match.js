@@ -2,7 +2,7 @@ import {dateIndex, timeSecs, norm, sum, sources, monthAdd, periodStart} from './
 import {interpret, resolvedKind, suggestedCategory, bankChannel, walletFunding, fundingMethod, textOf} from './classify.js';
 
 import {applyAllocations,personalAmount} from './reimburse.js';
-import {isBank,sameCard,attachCards,isCertain,effectiveCard,isCmbDebit} from './accounts.js';
+import {isBank,sameCard,attachCards,isCertain,effectiveCard,isCmbDebit,readBank,readTail,readType} from './accounts.js';
 import {cardSummary} from './card.js';
 import {checkoutHints,isFundingWarning} from './combined.js';
 
@@ -30,22 +30,24 @@ function evaluate(w,b,wi,bi) {
     b.funding?.collision||funding==='other'&&!isCertain(account)&&!(account?.bank&&account.bank===b.funding?.bank))return null;
   if((wi.kind==='transfer'||bi.kind==='transfer')&&(account?.type==='credit'||b.funding?.type==='credit'))return null;
   if(/还款|还信用卡|信用卡自动还/.test(textOf(b))&&bi.kind==='transfer')return null;
-  const bankTail=norm(b.method).match(/(?:储蓄卡|借记卡|一卡通|卡尾号|尾号|招商银行|招行)[^\d]{0,8}(\d{4})(?!\d)/)?.[1];
-  if(bankTail&&debitTail(w)&&bankTail!==debitTail(w))return null;
+  const bankTail=readTail(b.method);
+  if(bankTail&&account?.tail&&bankTail!==account.tail)return null;
   const {similar,conflict,same,unnamed}=comparePeer(w,b);
   const gap=dateIndex(b.day)-dateIndex(w.day);
   const elapsed=w.time&&b.time?Math.abs(gap*86400+timeSecs(b.time)-timeSecs(w.time)):null;
   const close=elapsed!==null&&elapsed<=300;
   const eligible=channel===w.source;
   const exact=!!(account?.tail&&b.funding?.tail&&isCertain(account)&&isCertain(b.funding));
-  const namedCard=exact||funding==='cmb'&&isCmbDebit(b.funding);
+  const debitBank=account?.bank&&account.bank===b.funding?.bank&&b.funding.type==='debit'&&
+    (account.type==='debit'||funding==='cmb');
+  const namedCard=exact||!!debitBank;
   if(gap!==0&&!(namedCard&&eligible||similar&&(eligible||namedCard))) return null;
   if(!eligible&&!namedCard&&!similar) return null;
   if(!eligible&&!similar&&!close&&(!namedCard||!/(支付|消费|网联|银联|快捷|退款|退货)/.test(textOf(b)))) return null;
   if(wi.flow==='in'&&wi.kind!=='refund'&&wi.kind!=='transfer'&&!similar&&!eligible) return null;
   const proof=[];
   if(exact)proof.push('付款卡尾号一致');
-  else if(namedCard)proof.push('付款方式为招行卡');
+  else if(namedCard)proof.push('付款银行相符');
   if(eligible) proof.push('银行记录含'+(channel==='wx'?'微信或财付通':'支付宝'));
   if(similar) proof.push('交易对方相符');
   proof.push(gap?'相邻两天':close?'时间相差不超过 5 分钟':'同日同额');
@@ -65,20 +67,46 @@ function evaluate(w,b,wi,bi) {
 }
 
 // Wallet and bank can show the shop and its acquiring company respectively.
-// Only apply the legacy single-CMB-card shortcut to a corroborated tail after
-// a manual match or two independent name matches. Never infer it from amount.
-function debitTail(w) {
-  const t=fundingMethod(w.method);
-  if(walletFunding(w)!=='cmb'||!/招商银行|招行|CMB/i.test(t)||/零钱|余额|组合|信用卡|多卡|[+&]/.test(t))return '';
-  return t.match(/(?:储蓄卡|借记卡|一卡通)[^\d]{0,8}(\d{4})(?!\d)/)?.[1]||'';
+// Evidence for different merchant names is specific to an issuing bank and
+// debit card. A missing statement tail is allowed only for the historical
+// single-card format, with its existing safety checks.
+function debitIdentity(wallet){
+  const m=fundingMethod(wallet.method),account=wallet.funding;
+  if(!account||!account.bank||!account.tail||account.mixed||account.collision||
+     account.type!=='debit'||readType(m)!=='debit'||readBank(m)!==account.bank||
+     readTail(m)!==account.tail||/零钱|余额|组合|多卡|[+&]/.test(m))return '';
+  return account.bank+'/'+account.tail;
 }
 function resolveQuickDebits(pending,links,raw,meta,allowed,take){
-  if(raw.some(r=>r.source==='bank'&&!isCmbDebit(r.funding)&&!r.funding?.tail))return;
-  const tails=new Set(raw.filter(moneySource).map(debitTail).filter(Boolean));
-  if(tails.size!==1)return;
-  const [tail]=tails;
-  const established=links.filter(p=>!p.group?.combined&&!meta.get(p.bank.id).chaoBao&&debitTail(p.wallet)===tail&&p.wallet.flow==='out'&&p.bank.flow==='out');
-  if(!established.some(p=>p.manual)&&new Set(established.filter(p=>p.similar).map(p=>p.wallet.day+'/'+p.wallet.cents)).size<2)return;
+  if(!pending.length)return;
+  const identities=new Map(),legacy=new Set();
+  const missingOther=raw.some(r=>r.source==='bank'&&!isCmbDebit(r.funding)&&!r.funding?.tail);
+  for(const w of raw){
+    if(!moneySource(w))continue;
+    const id=debitIdentity(w);
+    if(!id)continue;
+    identities.set(w.id,id);
+    if(isCmbDebit(w.funding))legacy.add(id);
+  }
+  function sharedIdentity({bank, wallet}){
+    const key=identities.get(wallet.id),b=bank.funding;
+    if(!key||!b||b.bank!==wallet.funding.bank||b.type!=='debit'||b.collision||b.mixed)return '';
+    if(b.tail)return b.tail===wallet.funding.tail?key:'';
+    return !missingOther&&isCmbDebit(b)&&legacy.size===1?key:'';
+  }
+  const established=new Set(),names=new Map();
+  for(const p of links){
+    if(p.group?.combined||meta.get(p.bank.id).chaoBao||p.wallet.flow!=='out'||p.bank.flow!=='out')continue;
+    const key=sharedIdentity(p);
+    if(!key)continue;
+    if(p.manual)established.add(key);
+    if(!p.similar)continue;
+    if(!names.has(key))names.set(key,new Set());
+    const records=names.get(key);
+    records.add(p.wallet.day+'/'+p.wallet.cents);
+    if(records.size>=2)established.add(key);
+  }
+  if(!established.size)return;
   const days=new Map();
   for(const p of pending){
     if(p.wallet.day!==p.bank.day)continue;
@@ -88,9 +116,11 @@ function resolveQuickDebits(pending,links,raw,meta,allowed,take){
   }
   for(const edges of days.values()){
     if(!edges.length||edges.length>10000)continue;
+    const key=sharedIdentity(edges[0]);
+    if(!established.has(key))continue;
     if(!edges.every(p=>{
       const {wallet:w,bank:b}=p;
-      if(!allowed(p)||!isCmbDebit(b.funding)||debitTail(w)!==tail||w.flow!=='out'||b.flow!=='out'||bankChannel(b))return false;
+      if(!allowed(p)||sharedIdentity(p)!==key||w.flow!=='out'||b.flow!=='out'||bankChannel(b))return false;
       if(!['expense','transfer'].includes(meta.get(w.id).kind)||meta.get(b.id).kind!=='expense')return false;
       if(!/快捷支付|快捷扣款|网联支付|网络支付/.test(textOf(b))||/ATM|现金取款|手续费|跨行转账|汇款/.test(textOf(b)))return false;
       if(w.time&&b.time&&Math.abs(timeSecs(w.time)-timeSecs(b.time))>300)return false;
@@ -118,10 +148,11 @@ function resolveCards(candidates,occupied,crowded,state,take,links,raw,meta,allo
   const explicitlySeparate=new Set(state.separate.flat());
   const unedited=p=>!state.edits[p.bank.id]&&!allocated.has(p.bank.id)&&!crowded.has(p.wallet.id)&&!crowded.has(p.bank.id)
     &&!explicitlySeparate.has(p.wallet.id)&&!explicitlySeparate.has(p.bank.id);
-  // An old unassigned CMB file cannot identify which of several debit
-  // accounts it belongs to. Leave the pair visible until that is resolved.
-  const severalCmb=(state.cards||[]).filter(isCmbDebit).length>1;
-  const ambiguous=p=>severalCmb&&isCmbDebit(p.bank.funding)&&(!p.bank.funding.tail||!p.wallet.funding?.tail);
+  // Never guess which of several same-bank debit cards paid without both tails.
+  const debitCounts=new Map();
+  for(const c of state.cards||[])if(c.type==='debit')debitCounts.set(c.bank,(debitCounts.get(c.bank)||0)+1);
+  const ambiguous=p=>p.bank.funding?.type==='debit'&&debitCounts.get(p.bank.funding.bank)>1&&
+    (!p.bank.funding.tail||!p.wallet.funding?.tail);
   const eligible=p=>!ambiguous(p)&&unedited(p);
   const allowed=p=>p.auto&&eligible(p);
   function preferences(edges) {
@@ -183,7 +214,7 @@ function resolveCards(candidates,occupied,crowded,state,take,links,raw,meta,allo
   }
   for(const pair of pending){
     if(degree.get(pair.wallet.id)>1||degree.get(pair.bank.id)>1)pair.proof+='，存在多笔候选';
-    else if(ambiguous(pair))pair.proof+='，有多张招行储蓄卡，请核对扣款卡';
+    else if(ambiguous(pair))pair.proof+='，同一银行有多张储蓄卡，请核对扣款卡';
     else if(state.edits[pair.bank.id])pair.proof+='，银行记录已编辑';
   }
   return {pending,pendingIds};
@@ -341,4 +372,3 @@ export function alternatePairs(book,id){
   return book.raw.filter(r=>r.id!==id&&!book.linkedById.has(r.id)&&!book.meta.get(r.id)?.chaoBao&&mayPair(current,r)&&sameCard(current,r))
     .sort((a,b)=>Math.abs(dateIndex(a.day)-dateIndex(current.day))-Math.abs(dateIndex(b.day)-dateIndex(current.day)));
 }
-

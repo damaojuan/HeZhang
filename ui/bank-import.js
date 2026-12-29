@@ -57,7 +57,7 @@ export function prepareFile(file,cards=[],choices={}){
     return next;
   });
   for(const g of groups.values()){
-    if(g.signed&&g.credit)g.confirmSign='信用卡表格缺少明确收支方向，请对照原件确认消费的正负号和预览金额。';
+    if(g.signed&&g.credit)g.confirmSign='信用卡账单缺少明确收支方向，请对照原件确认消费的正负号和预览金额。';
     if(g.signed&&!g.credit&&file.source!=='cmb'&&g.rows.every(r=>r.flow==='in'))
       g.confirmSign='本组全部为入账，请核对金额正负号。';
     if(file.source!=='cmb'&&!g.credit){

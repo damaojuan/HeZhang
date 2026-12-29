@@ -41,11 +41,11 @@ export function imports(m){
         <span class="slip"><b></b></span><span class="slip"><b></b></span><span class="slip">${i('FileUp',24)}</span>
       </span>
       <strong>拖入账单，或<span>选择文件</span></strong>
-      <p>可多选 ZIP、CSV、XLSX、分隔文本或招行文字版 PDF</p>
+      <p>可多选 ZIP、CSV、XLSX、分隔文本或银行文字版 PDF</p>
     </button>
     <div class="belowDrop">${i('ShieldCheck',16)} 本机预览，确认后入账。每个文件不超过 24 MB。</div>
   </section>${intakePanel(m)}</div>
-  <div class="bankImportTip">${i('CreditCard',18)}<span>银行卡表格按尾号识别，缺少尾号可在预览时指定。PDF 仅支持招行一卡通。</span>${btn('guide','查看表格格式','FileText','link','data-source="bank"')}${btn('nav','管理银行卡','Settings2','link','data-to="accounts"')}</div>
+  <div class="bankImportTip">${i('CreditCard',18)}<span>储蓄卡和信用卡按尾号匹配。没有尾号时，可在预览里指定银行卡。</span>${btn('guide','查看账单格式','FileText','link','data-source="bank"')}${btn('nav','管理银行卡','Settings2','link','data-to="accounts"')}</div>
   <div class="sectionTitle"><h2>如何获取账单</h2><span>建议选择相同时间段的全部交易</span></div>${guideCards()}
   <div class="sectionTitle"><h2 id="importHistory" tabindex="-1">导入历史 <small>${batches.length} 份</small></h2><span>只保留有新增记录的批次</span></div>
   <div class="card batchHistory">${batches.length?batches.map(b=>`<div class="batchRow">
@@ -64,9 +64,9 @@ function sample(rows,m) {
 function olderImports(p,m){
   if(!p.legacy?.length)return '';
   return `<section class="card overlaps">
-    <div class="cardHeading"><h2>与未分卡的招行账单核对</h2></div>
+    <div class="cardHeading"><h2>与未指定银行卡的账单核对</h2></div>
     <p>旧账单没有尾号，以下流水与它的日期、金额及摘要一致。如果是同一张卡，可以跳过重叠记录，再到「支付方式」指定旧账单。</p>
-    ${p.legacy.map(g=>`<div class="overlap"><div><b>招行尾号 ${g.tail} · ${g.rows.length} 条可能重复</b>
+    ${p.legacy.map(g=>`<div class="overlap"><div><b>银行卡尾号 ${g.tail} · ${g.rows.length} 条可能重复</b>
       <p>原账单　${h(g.name)}</p><p>${rangeOf(g.rows)}　合计 ${money(sum(g.rows),m)}</p></div>
       <select aria-label="未分卡账单核对" data-overlap="${g.key}">${options({'':'请选择是否同一张卡',skip:'同一张卡，跳过重叠流水',keep:'不同的卡，分别计算'},g.choice)}</select></div>`).join('')}
   </section>`;
@@ -74,6 +74,7 @@ function olderImports(p,m){
 function preview(m){
   const p=m.preview;
   const n=sum(p.batches,b=>b.rows.length),repeat=sum(p.results,r=>r.duplicateRows.length);
+  const updates=p.supplemented?.length||0,changes=n||updates;
   const err=p.errors.map(o=>`<div class="card fileError">${i('CircleAlert')}<div><strong>${h(o.name)}</strong><p>${h(o.message)}</p></div></div>`).join('');
   const files=p.results.map(({batch:b,file},index)=>`<section class="card fileBlock">
     ${fileHead({...b,rows:file.rows},`<div class="batchCount"><b>新增 ${countStr(b)}</b><small>共 ${file.rows.length} 条，重复 ${b.skipped} 条</small></div>${m.scan?'':tool('dropFile','移除此文件','X',`data-index="${index}"`)}`)}
@@ -85,11 +86,11 @@ function preview(m){
   return `<div class="preview">
     <section class="card previewTop"><h2>确认导入</h2>
       <div class="previewNums">${[[n,'新增流水'],[repeat,'同来源重复'],[diff.links,'导入后已合并'],[diff.review,'导入后待核对']].map(([v,k])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
-      <p>${n?'合并数和待核对数包括账本内所有月份。请核对文件来源、日期范围和金额。':p.errors.length?'未读取到可新增的记录。':'没有新流水，重复记录不会再次入账。'}</p></section>
+      <p>${changes?'合并数和待核对数包括账本内所有月份。请核对文件来源、日期范围和金额。':p.errors.length?'未读取到可新增的记录。':'没有新流水，重复记录不会再次入账。'}</p></section>
     ${p.openGroups?`<p class="notice">${i('CircleAlert',17)}还有 ${p.openGroups} 组银行流水需要指定银行卡。确认前请核对消费方向、卡种与尾号。</p>`:''}
     ${olderImports(p,m)}${conflictsPanel(p,m)}<div class="stack">${err}${files}</div>
-    <section class="card previewBottom">${n&&previewNeedsCheck(p)?'<label class="check"><input type="checkbox" id="acceptWarnings">我已核对金额方向和提示，只导入已识别的交易</label>':''}
-      <div class="actions push">${m.scan?btn('editPicture','返回修改','ArrowLeft'):''}${btn('cancelImport',n?'取消':'返回导入') }${n?btn('commitImport','确认导入 '+n+' 条','Check','btn primary',previewNeedsCheck(p)||p.unresolved?'disabled':''):''}</div>
+    <section class="card previewBottom">${changes&&previewNeedsCheck(p)?'<label class="check"><input type="checkbox" id="acceptWarnings">我已核对金额方向和提示，只导入已识别的交易</label>':''}
+      <div class="actions push">${m.scan?btn('editPicture','返回修改','ArrowLeft'):''}${btn('cancelImport',changes?'取消':'返回导入') }${changes?btn('commitImport',n?'确认导入 '+n+' 条':'确认补全付款卡','Check','btn primary',previewNeedsCheck(p)||p.unresolved?'disabled':''):''}</div>
     </section></div>`;
 }
 export function dataPage(m){

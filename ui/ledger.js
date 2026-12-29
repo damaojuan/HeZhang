@@ -1,5 +1,5 @@
 import {uuid, mask, norm, dateTime, kinds, categories, sources, parseTime} from './values.js';
-import {isBank,resolveCard,verifyFunding,attachCards,sameCard,isCmbDebit} from './accounts.js';
+import {isBank,resolveCard,verifyFunding,attachCards,sameCard,isCmbDebit,cardTypes,hintFor} from './accounts.js';
 import {mayPair} from './match.js';
 import {checkCombined,combinedContains,removeCombined} from './combined.js';
 import {checkAllocations,isAllocated} from './reimburse.js';
@@ -22,6 +22,17 @@ function compatible(a,b){
   return true;
 }
 
+// Supplement only the funding method of a screen entry explicitly matched
+// by its owner. Never replace a named card, a wallet balance or a mixed payment.
+function statementCard(capture,method){
+  if(!capture.capture||capture.source!=='wx'||!['','储蓄卡','信用卡','其他银行卡'].includes(capture.method))return '';
+  const c=hintFor({source:'wx',method});
+  if(!c?.bank||!c.type||!c.tail||c.mixed||!/^[\u3400-\u9fff]{2,12}银行$/.test(c.bank))return '';
+  const kind=cardTypes[c.type];
+  if(capture.method&&capture.method!=='其他银行卡'&&capture.method!==kind)return '';
+  return c.bank+kind+'('+c.tail+')';
+}
+
 // Match the nth occurrence to the nth prior one. In particular, two identical
 // no-ID purchases in a single bank statement must not collapse to one.
 export function stageImports(ledger,parsed,decisions={}) {
@@ -31,6 +42,9 @@ export function stageImports(ledger,parsed,decisions={}) {
   // not carry the card number. Keep this separate from normal idempotent
   // imports, and ask once per affected batch and card, never once per day.
   const legacyIndex=new Map(),legacyOverlaps=new Map();
+  const evidence=new Map();
+  const protectedRows=new Set([...ledger.linked,...ledger.separate].map(pair=>pair[0]));
+  for(const group of ledger.combined||[])for(const part of group.orders)protectedRows.add(part.id);
   const legacyKey=r=>JSON.stringify([scope(r),r.time,keyPart(r.peer),keyPart(r.desc),keyPart(r.type)]);
   function remember(map,r) {
     const k=scope(r);
@@ -80,7 +94,16 @@ export function stageImports(ledger,parsed,decisions={}) {
           const prior=matches.find(a=>a.id===pick);
           const choice=prior?.id||(pick==='keep'?'keep':'');
           conflicts.push({incoming:r,matches,choice});
-          if(prior){old=prior;explicit=true;}
+          if(prior){
+            old=prior;explicit=true;
+            if(prior.capture&&!r.capture&&!prior.statementMethod&&!ledger.edits[prior.id]?.cardId&&!protectedRows.has(prior.id)){
+              const method=statementCard(prior,r.method);
+              const previous=evidence.get(prior.id);
+              // Different exports disagreeing about the same screen entry
+              // cannot supply reliable funding information.
+              evidence.set(prior.id,previous===undefined||previous===method?method:'');
+            }
+          }
         }
       }
       if(!old&&legacyIndex.size&&isBank(r)){
@@ -115,7 +138,18 @@ export function stageImports(ledger,parsed,decisions={}) {
   }
   const batches=results.map(r=>r.batch).filter(b=>b.rows.length);
   const legacy=Array.from(legacyOverlaps.values());
-  return {results,batches,conflicts,legacy,decisions,unresolved:[...conflicts,...legacy].filter(c=>!c.choice).length,ledger:{...ledger,batches:ledger.batches.concat(batches)}};
+  const supplemented=[];
+  const all=ledger.batches.concat(batches);
+  const updated=!evidence.size?all:all.map(b=>{
+    if(b.source!=='wx'||!b.rows.some(r=>evidence.get(r.id)))return b;
+    return {...b,rows:b.rows.map(r=>{
+      const statementMethod=evidence.get(r.id);
+      if(!statementMethod)return r;
+      supplemented.push({id:r.id,day:r.day,statementMethod});
+      return {...r,statementMethod};
+    })};
+  });
+  return {results,batches,conflicts,legacy,decisions,supplemented,unresolved:[...conflicts,...legacy].filter(c=>!c.choice).length,ledger:{...ledger,batches:updated}};
 }
 
 export function addManual(ledger,{day,time,cents,peer,kind,category,note,cardId=''},existing='') {
@@ -187,6 +221,7 @@ export function validate(ledger) {
       if(b.source==='manual') ensure(validKind(r.preset)&&categories.includes(r.presetCategory)&&b.rows.length===1);
       if(r.signOnly!==undefined)ensure(isBank(r)&&r.cardType==='credit'&&r.signOnly===true);
       if(r.capture!==undefined) ensure(r.capture===true&&b.source==='wx'&&validKind(r.preset)&&r.trade==='');
+      if(r.statementMethod!==undefined)ensure(isText(r.statementMethod,48)&&!!r.statementMethod&&statementCard(r,r.statementMethod)===r.statementMethod);
       total+=r.cents;
       rows.set(r.id,r);
     }

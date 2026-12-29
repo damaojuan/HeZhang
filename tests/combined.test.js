@@ -62,7 +62,7 @@ test('混合订单在招行筛选显示用卡部分，在总账保留原额，CS
   assert.match(rowsPanel(m),/实际支出 <b>¥200\.00/);
   const csv=toCsv(filtered(m)).trim().split('\r\n');
   assert.equal(csv.length,4);assert.match(csv[0],/合付其他金额/);
-  assert.match(csv[1],/16\.50,16\.50.*10\.50,0\.00,"招行有记录","合付 1","余额宝",6\.00/);
+  assert.match(csv[1],/16\.50,16\.50.*10\.50,0\.00,"银行有记录","合付 1","余额宝",6\.00/);
   assert.ok(csv.slice(1).every(row=>row.includes('"合付 1"')));
 });
 test('整组撤销、重做、重导、撤回任一来源都不丢原始流水或留下孤立引用',()=>{

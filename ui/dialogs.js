@@ -36,17 +36,18 @@ export function ask(title,body,okText,action,attrs='',danger=false) {
 }
 export function guide(key,local=false) {
   const g=guidance[key];
-  const sample=key==='bank'?`<div class="formatSample"><div class="cardHeading"><strong>表头与示例</strong>${local?btn('folder','打开模板文件夹','FolderOpen','link','data-value="cardTemplate"'):''}</div><code>交易日期,交易金额,收支方向,摘要,发卡行,卡种,卡号后四位<br>2026-11-02,35.20,支出,商户消费,建设银行,信用卡,0123</code>${local?'<p class="footnote">使用空白模板时，请先另存一份。每行一笔，金额填正数，另选收支方向。只填本人卡号后四位。</p>':''}</div>`:'';
-  show(key==='bank'?'银行卡表格格式':g.name+'账单',`<div class="sourceGuide">${sourceMark(key)}<b>${g.kind}</b></div>
-  <ol class="instructions">${g.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>${sample}<div class="softBox">${g.note}</div>${key==='bank'?'':'<p class="footnote">入口名称可能随版本变化，以 App 实际显示为准。</p>'}`,
-  btn('close','知道了')+btn('chooseSource','选择'+g.name+'文件','FolderOpen','btn primary',`data-source="${key}"`));
+  const banking=key==='bank'||key==='credit';
+  const sample=banking?`<div class="formatSample"><div class="cardHeading"><strong>表头与示例</strong>${local?btn('folder','打开模板文件夹','FolderOpen','link','data-value="cardTemplate"'):''}</div><code>交易日期,交易金额,收支方向,摘要,发卡行,卡种,卡号后四位<br>2026-11-02,35.20,支出,商户消费,建行,${key==='credit'?'信用卡':'储蓄卡'},0123</code>${local?'<p class="footnote">使用空白模板时，请先另存一份。每行一笔，金额填正数，另选收支方向。只填本人卡号后四位。</p>':''}</div>`:'';
+  show(banking?g.name+'账单格式':g.name+'账单',`<div class="sourceGuide">${sourceMark(key)}<b>${g.kind}</b></div>
+  <ol class="instructions">${g.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>${sample}<div class="softBox">${g.note}</div>${banking?'':'<p class="footnote">入口名称可能随版本变化，以 App 实际显示为准。</p>'}`,
+  btn('close','知道了')+btn('chooseSource','选择'+g.name+'文件','FolderOpen','btn primary',`data-source="${banking?'bank':key}"`));
 }
 export function rules() {
   show('如何计算每月收支',`<div class="how">
     <div class="softBox">净支出 = 去重后的支出 − 已收回的垫付 − 当月到账退款<br>结余 = 收入 − 净支出</div>
     <h3>一笔消费，可能有两条记录</h3>
-    <p>例如微信付款 68 元，招行又扣款 68 元。系统会核对金额、方向、日期、付款方式、银行摘要和可用的交易时间。证据充分且一一对应时，按微信消费算一次，保留招行记录备查。</p>
-    <p>招行只给记账日和“快捷支付”时，已注明招行卡、同日同额、商户相符的唯一消费会自动合并。同尾号卡已有可靠匹配时，商户显示名不同的唯一快捷扣款也可合并。多笔同额且笔数一致，但没有时间逐一核实时，可按组去重，保留每笔消费。可在「已合并」随时拆分。</p>
+    <p>例如微信付款 68 元，银行卡同步扣款 68 元。系统会核对金额、方向、日期、付款方式、银行摘要和可用的交易时间。证据充分且一一对应时，按微信消费算一次，保留银行记录备查。</p>
+    <p>会优先核对实际付款卡的银行、卡种和尾号。如果银行只提供记账日，系统还会检查同日同额的商户、支付渠道和候选数量。多笔同额扣款缺少逐笔时间时，可按组去重并保留每笔消费。可在「已合并」中拆分。</p>
     <h3>银行卡和信用卡</h3>
     <p>「支付方式」可登记多张银行卡。微信和支付宝是支付渠道，卡是出资账户，不能把两者的金额相加。尾号重复时再核对银行和卡种，仍无法区分就由你指定。信用卡消费和退款计入对应银行卡，信用卡还款按内部转账处理。</p>
     <p>用卡排行默认看个人净支出，扣除本期退款与已收回的垫付。刷卡金额则只看付款原额。组合付款仅计卡支付的部分。时间范围以选中的月份为截止月，跨年时同样按自然月汇总。</p>
@@ -59,8 +60,8 @@ export function rules() {
     <p>疑似重复先分开计算，直到你在对账中心确认。微信零钱、支付宝余额等明确由其他资金支付的记录不会自动匹配银行扣款。漏配的同向同额交易可在明细里手动关联，已合并的也可拆开。</p>
     <h3>退款和转账</h3>
     <p>按流水上的日期归月，跨月合并取支付平台日期。只在实际退款到账时冲减支出，原付款的退款标记不会再扣一次。只有退款标记时，请核查明细，必要时手记退款。</p>
-    <h3>招行朝朝宝与其他内部转账</h3>
-    <p>朝朝宝转入、转出、申购和赎回的本金属于内部转账。比如微信消费 100 元，朝朝宝转出 100 元补足活期，再从招行扣款 100 元，招行卡付款和微信消费都会显示这 100 元，全月只花了 100 元。朝朝宝单列的收益和费用仍计入收支。</p>
+    <h3>活钱理财与内部转账</h3>
+    <p>朝朝宝转入、转出、申购和赎回的本金属于内部转账。比如微信消费 100 元，朝朝宝转出 100 元补足活期，再从银行卡扣款 100 元，银行卡付款和微信消费都会显示这 100 元，全月只花了 100 元。朝朝宝单列的收益和费用仍计入收支。</p>
     <p>「银行卡付款」按扣款原额统计，不扣除退款或亲友转回的垫付款。明确使用银行卡、暂时没有匹配银行扣款的平台消费单列为「仅平台标注」。有重复候选时，卡付款先按银行一侧计入。内部转账可以在明细中查看。</p>
     <p>自己的账户间充值、提现、还款等默认排除。给他人转账通常仍计收支，可手动修改。支出图表按退款前金额显示。已关闭交易不计入。</p>
     <h3>结果取决于导入范围</h3>
@@ -90,7 +91,7 @@ export function coverageDialog(m) {
     <h3 class="accountingTitle">${m.span>1?'本期':'全月'}净支出按记账来源拆分</h3>
     <p class="explanation">已合并的消费记在微信、支付宝名下。“银行未合并部分”只列其余收支。</p>
     <div class="sourceStats"><div class="sourceStatsHead"><span>记账来源</span><span>计入净支出</span></div>
-    ${rows.map(c=>`<div>${sourceMark(c.source)}<div><b>${c.source==='cmb'?(m.book.multi?'银行未合并部分':'招行未合并部分'):sources[c.source]}　${c.source==='cmb'?s.entries.filter(e=>isBank(e)).length:c.count} 条</b>
+    ${rows.map(c=>`<div>${sourceMark(c.source)}<div><b>${c.source==='cmb'?('银行未合并部分'):sources[c.source]}　${c.source==='cmb'?s.entries.filter(e=>isBank(e)).length:c.count} 条</b>
       <small>${c.count?(c.source==='cmb'?'原账单 '+c.count+' 条 · ':'')+c.first+' 至 '+c.last:periodWord(m)+'未见流水'}</small></div>
       <strong class="numeric push">${c.count?money(c.net,m):'—'}</strong>
       ${c.count?btn('sourceNet',c.source==='cmb'?'仅看这部分':'查看明细','','link',`data-source="${c.source==='cmb'?'direct':c.source}"`):btn('goImport','补充账单','','link')}</div>`).join('')}
@@ -178,4 +179,3 @@ export function backupForm(restore=false) {
     ${restore?'':'<label>再次输入<input type="password" name="again" required maxlength="200" autocomplete="new-password"></label>'}
     </form>`,btn('close','取消')+`<button type="submit" class="btn primary" form="backupForm">${restore?'读取备份':'保存到 backups'}</button>`,'compactModal');
 }
-

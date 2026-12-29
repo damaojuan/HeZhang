@@ -22,11 +22,11 @@ const xlsx=async(name,rows)=>{
 };
 const debit=await xlsx('日常账户交易明细',[
   ['交易日期','摘要','借方发生额','贷方发生额','对方名称','开户行','尾号'],
-  ['2026-11-12','银联支付',600,'','星空影像','招商银行',42],
-  ['2026-12-04','工资入账','',13600,'云上工作室','招商银行',42],
-  ['2026-12-10','微信快捷支付',624.8,'','一禾家居','招商银行',42],
-  ['2026-12-14','银联消费',75.2,'','山林书店','招商银行',42],
-  ['2026-12-22','信用卡还款',640,'','还款','招商银行',42]
+  ['2026-11-12','银联支付',600,'','星空影像','中国工商银行',42],
+  ['2026-12-04','工资入账','',13600,'云上工作室','中国工商银行',42],
+  ['2026-12-10','微信快捷支付',624.8,'','一禾家居','中国工商银行',42],
+  ['2026-12-14','银联消费',75.2,'','山林书店','中国工商银行',42],
+  ['2026-12-22','信用卡还款',640,'','还款','中国工商银行',42]
 ]);
 const credit=csv('建设银行信用卡账单',[
   '交易日,记账日,交易说明,人民币金额,卡号末四位,交易对方',
@@ -36,7 +36,7 @@ const credit=csv('建设银行信用卡账单',[
 ].join('\n'));
 const wx=csv('微信支付',[
   '交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号',
-  '2026-12-10 11:07:23,商户消费,一禾家居,生活用品,支出,624.80,招商银行储蓄卡(0042),支付成功,synthetic1',
+  '2026-12-10 11:07:23,商户消费,一禾家居,生活用品,支出,624.80,中国工商银行储蓄卡(0042),支付成功,synthetic1',
   '2026-12-24 16:35:43,商户消费,绿野花店,鲜花,支出,168.00,农业银行借记卡(0675),支付成功,synthetic2'
 ].join('\n'));
 const ali=csv('支付宝交易明细',[
@@ -104,7 +104,7 @@ try{
   },JSON.stringify(emptyLedger()));
   await boot();
   await nav('accounts');assert.equal(await page.locator('.fixedWay').count(),2);
-  await act('newCard');await controls('招商银行','0042','debit','工资卡');
+  await act('newCard');await controls('中国工商银行','0042','debit','工资卡');
   await shot('add');await submit('accountForm');
   const first=(await saved()).cards[0];
   assert.equal(first.tail,'0042');
@@ -175,7 +175,7 @@ try{
   // Old CMB data and a collision of last-four digits in a platform file.
   const raw=parseTable(readText('交易日期,交易金额,交易摘要,交易对方\n2026-12-27,-120,银联消费,图书馆'),{source:'cmb'});
   const old=stageImports(emptyLedger(),[{name:'合账本旧账单.csv',...raw}]).ledger;
-  const dual=saveCard(saveCard(old,first),{bank:'工商银行',nick:'备用卡',type:'credit',tail:'0042'});
+  const dual=saveCard(saveCard(old,{...first,bank:'招商银行'}),{bank:'工商银行',nick:'备用卡',type:'credit',tail:'0042'});
   await page.evaluate(l=>localStorage.setItem('synthetic',JSON.stringify(l)),dual);
   await boot();await nav('accounts');
   await act('bankImport');await pick(noTail);

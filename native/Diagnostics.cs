@@ -81,7 +81,8 @@ namespace HeZhang
                 const all=document.querySelectorAll('.scanRow');
                 for(const [idx,k] of ['expense','income','expense'].entries())
                     all[idx].querySelector('[name=kind]').value=k;
-                field('method').value='招商银行储蓄卡';
+                field('method').value='储蓄卡';
+                if (field('method').value!=='储蓄卡') throw Error('No generic debit option');
                 document.querySelector('#scanConfirmed').click();
                 document.querySelector('button[form=pictureForm]').click();
                 if(document.querySelector('.previewNums b')?.innerText!=='3')throw Error('Preview mismatch');

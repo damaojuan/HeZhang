@@ -71,7 +71,7 @@ export function interpret(r) {
     kind='ignore';why='尚未确认到账';
   } else if(chaoBao) {
     kind=chaoBao;
-    why=kind==='transfer'?'招行活期与朝朝宝之间的划转，不计收支':kind==='income'?'朝朝宝单列收益，计入收入':'朝朝宝单列费用，计入支出';
+    why=kind==='transfer'?'活期与朝朝宝之间的划转，不计收支':kind==='income'?'朝朝宝单列收益，计入收入':'朝朝宝单列费用，计入支出';
   } else if(r.flow==='out'&&creditFee&&(credit||/还信用卡|信用卡.*还款|贷记卡还款/.test(movement))) {
     kind='expense';why='信用卡单独列出的费用';
   } else if((isBank(r)||r.source==='wx'||r.source==='ali')&&
@@ -138,4 +138,3 @@ export function walletFunding(wallet) {
   if(/银行|农行|中行|工行|建行|交行|储蓄银行|云闪付/.test(m)) return 'other';
   return 'unknown';
 }
-

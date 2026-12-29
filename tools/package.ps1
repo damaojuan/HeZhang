@@ -48,7 +48,7 @@ try {
     foreach($group in 'ui','runtime','licenses'){
         foreach($f in Get-ChildItem -LiteralPath (Join-Path $tree $group) -Recurse -Force -File){
             $rel=$f.FullName.Substring($tree.Length+1).Replace('\','/')
-            if($rel -notmatch '^(ui/[\w-]+\.(css|js)|ui/(index\.html|mark\.svg)|ui/vendor/(zip\.js|pdf/((pdf|pdf\.worker)\.js|cmaps/([\w-]+\.bcmap|LICENSE)|standard_fonts/([\w-]+\.(pfb|ttf)|LICENSE_(FOXIT|LIBERATION))))|licenses/(Lucide|ZipJS|WebView2|PDFjs)\.txt|runtime/(WebView2Loader|Microsoft\.Web\.WebView2\.(Core|WinForms))\.dll)$'){
+            if($rel -notmatch '^(ui/[\w-]+\.(css|js)|ui/(index\.html|mark\.svg|wechat\.png|alipay\.png)|ui/vendor/(zip\.js|pdf/((pdf|pdf\.worker)\.js|cmaps/([\w-]+\.bcmap|LICENSE)|standard_fonts/([\w-]+\.(pfb|ttf)|LICENSE_(FOXIT|LIBERATION))))|licenses/(Lucide|ZipJS|WebView2|PDFjs)\.txt|runtime/(WebView2Loader|Microsoft\.Web\.WebView2\.(Core|WinForms))\.dll)$'){
                 throw "Unexpected distribution file $rel"
             }
             $files[$rel]=$rel

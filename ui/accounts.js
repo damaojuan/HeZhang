@@ -14,7 +14,7 @@ const aliases={
   北京银行:[],上海银行:[],南京银行:[],宁波银行:[],杭州银行:[],江苏银行:[],浙商银行:[],北京农商银行:['北京农村商业银行'],
   上海农商银行:['上海农村商业银行'],深圳农商银行:['深圳农村商业银行'],网商银行:[],微众银行:[]
 };
-export const banks=Object.keys(aliases);
+export const banks=Object.keys(aliases).sort((a,b)=>a.localeCompare(b,'zh-CN'));
 const terms=Object.entries(aliases).flatMap(([k,list])=>[k,...list].map(x=>[x,k])).sort((a,b)=>b[0].length-a[0].length);
 const cleanBank=s=>norm(s).replace(/股份有限公司/g,'').replace(/有限责任公司/g,'');
 export function canonicalBank(value){
@@ -25,7 +25,7 @@ export function canonicalBank(value){
 export function readBank(value,custom=[]){
   const s=cleanBank(value).toUpperCase();
   if(!s)return '';
-  const named=custom.find(c=>s.startsWith(c.bank.toUpperCase()));
+  const named=custom.find(c=>c.bank&&s.startsWith(c.bank.toUpperCase()));
   if(named)return named.bank;
   for(const [key,bank] of terms){
     const pos=s.indexOf(key);
@@ -35,7 +35,7 @@ export function readBank(value,custom=[]){
     return bank;
   }
   const found=s.match(/(?:^|[(:+&、_-])([\u3400-\u9fff]{2,10}银行)/)?.[1]||'';
-  if(found&&!/^(?:其他|开户|付款|发卡|收款|转账|对方)银行$/.test(found))return found;
+  if(found&&!/^(?:其他|开户|付款|发卡|收款|转账|对方|本方|本人|我的|个人|通用|选择|全部|未指定|未识别|电子|手机|网上|多个|不同|本地|所有|多张|储蓄卡|信用卡|借记卡|个人网上|个人电子|个人手机|个人网银|借记卡交易|人民币|默认|未知)银行$/.test(found))return found;
   return /^一卡通(?:储蓄卡|借记卡)?(?:\(?\d{4}\)?)?$/.test(s)?CMB:'';
 }
 export const readType=value=>/信用卡|贷记卡|信用账户|信用账户还款|CREDIT/i.test(norm(value))?'credit':
@@ -65,7 +65,7 @@ export function hintFor(row,cards=[]){
       tail:row.cardTail||readTail(row.method),mixed:false};
   }
   if(!isWallet(row))return null;
-  const m=norm(row.method);
+  const m=norm(row.statementMethod||row.method);
   const bank=readBank(m,cards),type=readType(m),tail=readTail(m);
   if(!bank&&!tail&&!type&&!/^(?:银行卡|其他银行卡|银行快捷支付)$/.test(m))return null;
   if(!bank&&!tail&&/亲属卡|公交|城市一卡通|储值卡|预付卡|商家卡/.test(m))return null;
@@ -105,7 +105,8 @@ export function effectiveCard(row,other){
 export function attachCards(state,raw){
   const cards=state.cards||[];
   const cache=new Map();
-  return raw.map(r=>{
+  return raw.map(row=>{
+    const r=row.statementMethod?{...row,method:row.statementMethod,capturedMethod:row.method}:row;
     const override=state.edits[r.id]?.cardId;
     const key=JSON.stringify([r.source,r.method,r.issuer,r.cardType,r.cardTail,r.cardId,override]);
     if(!cache.has(key))cache.set(key,resolveCard(r,cards,override));

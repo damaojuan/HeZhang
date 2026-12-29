@@ -73,7 +73,7 @@ function pictureRow(r,n,cards){
       <label>交易日期<input type="date" name="day" min="1990-01-01" max="2100-12-31" required ${attr('日期')} value="${h(r.day)}"></label>
       <label>时间（选填）<input type="time" step="1" name="time" ${attr('时间')} value="${h(r.time)}"></label>
       <label>收支类型<select name="kind" required ${attr('收支类型')}>${options({'':'请选择',...kinds},r.kind)}</select></label>
-      <label class="scanMethod">支付方式<select name="method" ${attr('支付方式')}>${options(pictureMethods(cards),r.method)}</select></label>
+      <label class="scanMethod">支付方式<select name="method" ${attr('支付方式')}>${options(pictureMethods(cards,r.method),r.method)}</select></label>
     </div>
   </div>`;
 }
@@ -121,10 +121,11 @@ export function updateDraft(scan,uncheck=true) {
 export function conflictsPanel(p,m){
   if(!p.conflicts?.length)return '';
   const left=p.conflicts.filter(c=>!c.choice).length;
-  const tag=r=>h((r.capture?'画面':'账单')+' · '+(r.time?r.time.slice(0,5)+' ':'')+(r.peer||r.desc||'未显示商户')+(r.method?' · '+r.method:''));
+  const tag=r=>h((r.capture?'画面':'账单')+' · '+(r.time?r.time.slice(0,5)+' ':'')+(r.peer||r.desc||'未显示商户')+(r.statementMethod||r.method?' · '+(r.statementMethod||r.method):''));
   return `<section class="card overlaps">
     <div class="cardHeading"><h2>与微信画面记录核对</h2><span>${left?'还需确认 '+left+' 笔':'已确认'}</span></div>
-    <p>同日同额的记录可能是同一笔。选择已记交易会跳过新增，选择不同笔会保留两条。</p>
+    <p>选「同一笔」保留已记交易。画面缺少付款卡时，可用微信账单补全银行和尾号。选「不同笔」保留两条。</p>
+    ${p.supplemented?.length?`<p class="tipLine">确认后将补全 ${p.supplemented.length} 笔付款卡信息，原画面记录保留。</p>`:''}
     ${p.conflicts.map(({incoming:r,matches,choice},j)=>`<div class="overlap">
       <div><b>${h(r.day)}　${r.flow==='in'?'收':'支'} ${money(r.cents,m)}</b><p>本次${tag(r)}</p><p class="oldCapture">已记${tag(matches[0])}${matches.length>1?' 等 '+matches.length+' 笔':''}</p></div>
       <select data-overlap="${r.id}" aria-label="第 ${j+1} 笔重复核对">

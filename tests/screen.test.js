@@ -144,3 +144,49 @@ test('单笔详情的支付失败状态不会预记为消费',()=>{
   assert.equal(stats(ledger(pictureFile(p.rows))).net,0);
 });
 
+test('截图只写储蓄卡，确认同一笔后补全微信付款卡，无需再确认银行镜像',()=>{
+  const base=ledger(pictureFile([draft({method:'储蓄卡'})])),before=structuredClone(base);
+  const prior=base.batches[0].rows[0],wx=record({method:'中国工商银行储蓄卡(0123)'});
+  const bank=record({source:'bank',issuer:'中国工商银行',cardType:'debit',cardTail:'0123',peer:'微信支付-西湖面馆',trade:'',method:'',time:''});
+  const incoming=[file([wx]),file([bank])];
+  const pending=stageImports(base,incoming);
+  assert.deepEqual(pending.supplemented,[]);assert.equal(pending.unresolved,1);
+  assert.equal(stageImports(base,incoming,{[wx.id]:'keep'}).supplemented.length,0);
+  const merged=stageImports(base,incoming,{[wx.id]:prior.id});
+  assert.equal(merged.supplemented.length,1);assert.equal(merged.batches.length,1);
+  assert.deepEqual(before,base);
+  assert.equal(merged.ledger.batches[0].rows[0].method,'储蓄卡');
+  assert.equal(merged.ledger.batches[0].rows[0].statementMethod,'中国工商银行储蓄卡(0123)');
+  const result=stats(validate(structuredClone(merged.ledger)));
+  assert.equal(result.net,6850);assert.equal(result.links.length,1);assert.equal(result.pending.length,0);
+  assert.equal(result.links[0].wallet.funding.tail,'0123');
+  assert.equal(stats(withoutBatch(merged.ledger,merged.batches[0].id)).net,6850);
+});
+test('只有月账单补全付款卡时不需要新增交易，不改时间、金额、备注和截图去重键',()=>{
+  const base=ledger(pictureFile([draft({method:''})]));
+  const prior=base.batches[0].rows[0],wx=record({method:'建行信用卡(0046)'});
+  base.edits[prior.id]={note:'旅行报销',checked:true};
+  const res=stageImports(base,[file([wx])],{[wx.id]:prior.id});
+  assert.equal(res.batches.length,0);assert.equal(res.supplemented.length,1);
+  assert.equal(res.ledger.edits[prior.id].note,'旅行报销');
+  assert.deepEqual(validate(res.ledger).batches[0].rows[0],{...prior,statementMethod:'中国建设银行信用卡(0046)'});
+  assert.equal(stageImports(res.ledger,[pictureFile([draft({method:''})])]).batches.length,0);
+  const again=stageImports(res.ledger,[file([wx])],{[wx.id]:prior.id});
+  assert.equal(again.supplemented.length,0);assert.equal(stats(again.ledger).net,6850);
+});
+test('保留明确的画面付款方式，卡种冲突、混合付款和来源不一致时不补全',()=>{
+  for(const [screen,method] of [['零钱','建行储蓄卡(0123)'],['信用卡','建行储蓄卡(0123)'],['储蓄卡','农业银行信用卡(0123)'],
+    ['储蓄卡','建行储蓄卡(0123)+余额'],['','银行卡(0123)'],['招商银行储蓄卡','建行储蓄卡(1234)']]){
+    const book=ledger(pictureFile([draft({method:screen})])),prior=book.batches[0].rows[0],w=record({method});
+    const res=stageImports(book,[file([w])],{[w.id]:prior.id});
+    assert.deepEqual(res.ledger,book);assert.equal(res.supplemented.length,0);
+  }
+  const book=ledger(pictureFile([draft({method:'储蓄卡'})])),prior=book.batches[0].rows[0];
+  const a=record({method:'建行储蓄卡(0123)'}),b=record({method:'工行储蓄卡(0123)'});
+  const res=stageImports(book,[file([a]),file([b])],{[a.id]:prior.id,[b.id]:prior.id});
+  assert.deepEqual(res.ledger,book);assert.equal(res.supplemented.length,0);
+  for(const bad of ['信用卡','备注冒充卡号','中国工商银行信用卡(0123)','中国工商银行储蓄卡(1234567890123456)']){
+    const copy=structuredClone(book);copy.batches[0].rows[0].statementMethod=bad;
+    assert.throws(()=>validate(copy));
+  }
+});

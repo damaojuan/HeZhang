@@ -330,7 +330,7 @@ async function command(action,a) {
     case 'apartGroup':{
       const group=m.book.linkedById.get(id)?.group;
       if(!group)break;
-      ask('撤销整组合并？',`<p>这组里的 ${group.wallets.length} 笔消费和 ${group.banks.length} 笔银行记录将分开计算。${group.combined?'各订单恢复原金额和付款方式，招行扣款将重新计入支出。':'可以在「已分开」中逐笔指定对应关系。'}</p>`,
+      ask('撤销整组合并？',`<p>这组里的 ${group.wallets.length} 笔消费和 ${group.banks.length} 笔银行记录将分开计算。${group.combined?'各订单恢复原金额和付款方式，银行扣款将重新计入支出。':'可以在「已分开」中逐笔指定对应关系。'}</p>`,
         '撤销整组','confirmApartGroup',`data-id="${id}"`,true);break;
     }
     case 'confirmApartGroup':await persist(splitGroup(m.ledger,m.book.linkedById.get(id)?.group),'整组已分开计算');break;
@@ -388,9 +388,12 @@ async function command(action,a) {
       break;
     }
     case 'commitImport':{
-      if(!m.preview?.batches.length||m.demo||m.preview.unresolved||previewNeedsCheck(m.preview)&&!$('acceptWarnings')?.checked) break;
-      const target=latest(m.preview),n=m.preview.batches.reduce((a,b)=>a+b.rows.length,0);
-      await persist(m.preview.ledger,'已导入 '+n+' 条流水',{after:()=>{switchMonth(target);m.page='home';}});break;
+      const added=m.preview?.supplemented||[];
+      if((!m.preview?.batches.length&&!added.length)||m.demo||m.preview.unresolved||previewNeedsCheck(m.preview)&&!$('acceptWarnings')?.checked) break;
+      const target=m.preview.batches.length?latest(m.preview):added[0].day.slice(0,7);
+      const n=m.preview.batches.reduce((a,b)=>a+b.rows.length,0);
+      const msg=[n?'已导入 '+n+' 条流水':'',added.length?'已补全 '+added.length+' 笔付款卡':''].filter(Boolean).join('，');
+      await persist(m.preview.ledger,msg,{after:()=>{switchMonth(target);m.page='home';}});break;
     }
     case 'removeBatch':confirmRemove(id);break;
     case 'commitRemove':await persist(withoutBatch(m.ledger,id),'记录已移除');break;
@@ -604,4 +607,3 @@ async function start(){
   }
 }
 start();
-

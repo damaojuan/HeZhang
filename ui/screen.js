@@ -1,7 +1,7 @@
 import {norm,amount,dateTime,parseTime,uuid,pad,today,precise,kinds,mask} from './values.js';
 
 import {interpret} from './classify.js';
-import {cardTypes,labelCard,resolveCard} from './accounts.js';
+import {cardTypes,labelCard,resolveCard,readBank,readTail,readType} from './accounts.js';
 
 // Windows OCR often returns the right-hand prices in a separate column, after
 // all the left-hand names. Rebuild physical rows from bounding boxes first.
@@ -49,20 +49,34 @@ export function pictureLines({words=[]}){
   });
 }
 
-export const fundingChoices={'':'未显示','招商银行储蓄卡':'招行一卡通','零钱':'微信零钱','零钱通':'零钱通','其他银行卡':'其他银行卡','信用卡':'信用卡'};
+export const fundingChoices={'':'未显示','零钱':'微信零钱','零钱通':'零钱通','储蓄卡':'储蓄卡','信用卡':'信用卡','其他银行卡':'银行卡（卡种未知）'};
 export const blankPictureRow=()=>({day:'',time:'',peer:'',cost:'',kind:'',method:'',notes:[]});
 const registeredMethod=c=>c.bank+cardTypes[c.type]+'('+c.tail+')';
-export const pictureMethods=(cards=[])=>({...fundingChoices,...Object.fromEntries(cards.filter(c=>!c.archived).map(c=>[registeredMethod(c),labelCard(c)]))});
+// Only offer a specific last-four selection for a card registered in this ledger.
+function printedMethod(value) {
+  const s=norm(value).replace(/^(?:支付方式|付款方式|收款方式|退款方式|退回至|支付渠道|付款渠道)[:：]?/,'');
+  const bank=readBank(s),type=readType(s);
+  if(!bank||!type||/余额|零钱|组合|多卡|[+&]/.test(s)||!/^[\u3400-\u9fff]{2,12}银行$/.test(bank))return '';
+  return bank+cardTypes[type];
+}
+export function pictureMethods(cards=[],current=''){
+  const known=Object.fromEntries(cards.filter(c=>!c.archived).map(c=>[registeredMethod(c),labelCard(c)]));
+  const extra=current&&printedMethod(current)===current?{[current]:current}:{};
+  return {...fundingChoices,...extra,...known};
+}
 function funding(text,cards){
   if(cards?.length){
     const match=resolveCard({source:'wx',method:text},cards);
     if(match?.id&&!match.archived&&!match.mixed)return registeredMethod(match);
   }
+  const method=printedMethod(text);
+  if(method&&readTail(text)&&cards?.some(c=>c.bank===readBank(text)&&c.type===readType(text)))return cardTypes[readType(text)];
+  if(method)return method;
   if(/信用卡|贷记卡/.test(text))return '信用卡';
-  if(/招商银行|招行一卡通|招商储蓄卡/.test(text))return '招商银行储蓄卡';
   if(/零钱通/.test(text))return '零钱通';
   if(/(支付方式|付款方式|退款方式|退回至|收款方式)[:：]?零钱/.test(text))return '零钱';
-  if(/储蓄卡|借记卡/.test(text))return '其他银行卡';
+  if(/储蓄卡|借记卡/.test(text))return '储蓄卡';
+  if(/银行卡/.test(text))return '其他银行卡';
   return '';
 }
 function readStamp(raw,year) {
@@ -168,7 +182,7 @@ export function pictureDraft(picture,anchor=today().slice(0,7),cards=[]){
     if(/[\/|]/.test(p.label))notes.push('请复核商户名');
     const relevant=single?lines:[line,...below.filter(l=>!l.price&&!l.stamp.hasDate)];
     const method=funding(norm(relevant.filter(l=>!l.price&&
-      /支付方式|付款方式|收款方式|退款方式|退回至|支付渠道|付款渠道|^(?:[\u3400-\u9fff]{2,10}银行|招行)?(?:储蓄卡|信用卡|借记卡)/.test(norm(l.text))).map(r=>r.text).join('')),cards);
+      /支付方式|付款方式|收款方式|退款方式|退回至|支付渠道|付款渠道|^(?:[\u3400-\u9fff]{2,10}银行|[\u3400-\u9fff]{1,4}行)?(?:储蓄卡|信用卡|借记卡)/.test(norm(l.text))).map(r=>r.text).join('')),cards);
     let kind=p.kind;
     const status=norm(relevant.map(l=>l.text).join(''));
     if(kind==='income'&&/退款成功|退款到账|已退回|退款时间/.test(status))kind='refund';
@@ -182,7 +196,6 @@ export function pictureDraft(picture,anchor=today().slice(0,7),cards=[]){
   return {preview:picture.preview,rows:rows.length?rows:[blankPictureRow()],count:rows.length};
 }
 export function pictureFile(entries,cards=[]) {
-  const choices=pictureMethods(cards);
   if(!entries.length||entries.length>70)throw Error('请核对后保留 1 至 70 笔交易。');
   const rows=entries.map((draft,i)=>{
     const day=dateTime(draft.day)?.day;
@@ -194,7 +207,7 @@ export function pictureFile(entries,cards=[]) {
     if(!peer)reason('请填写交易对方。');
     if(!cents||cents<=0||!/^(\d{1,10})(?:\.\d{1,2})?$/.test(norm(draft.cost)))reason('请填写正数金额，最多两位小数。');
     if(!Object.hasOwn(kinds,kind))reason('请选择收支方向。');
-    if(!Object.hasOwn(choices,draft.method))reason('请选择付款方式。');
+    if(!Object.hasOwn(pictureMethods(cards,draft.method),draft.method))reason('请选择付款方式。');
     let flow=['income','refund'].includes(kind)?'in':kind==='ignore'?'neutral':'out';
     if(kind==='transfer')flow=interpret({type:peer,peer,source:'wx',method:draft.method,flow}).flow;
     return {id:uuid(),source:'wx',day,time,cents,peer,flow,
