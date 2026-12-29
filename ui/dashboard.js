@@ -6,12 +6,17 @@ import {icon as i} from './icons.js';
 import {personalAmount} from './reimburse.js';
 
 export function welcome(m){
+  const cards=(m.ledger?.cards||[]).filter(c=>!c.archived);
+  const setup=cards.length
+    ?btn('nav','已登记 '+cards.length+' 张卡','WalletCards','btn','data-to="accounts"')
+    :btn('newCard','添加银行卡','CreditCard','btn');
   const receipt=(src,name,amt)=>`<div>${sourceMark(src,true)}<span>${name}</span><b>${amt}</b></div>`;
   return `<section class="welcome">
     <div class="heroCopy">
       <h2>一笔消费，<br>只算一次<span>。</span></h2>
-      <p>把微信、支付宝和银行卡账单放在一起，<br>看看这个月自己花了多少。</p>
-      <div class="actions">${btn('goImport','导入账单','Upload','btn primary')}${btn('demo','先看演示','Play','btn')}</div>
+      <p>把微信、支付宝和银行卡账单放在一起，<br>看清每个月自己花了多少。</p>
+      <div class="actions">${btn('goImport','导入账单','Upload','btn primary')}${setup}</div>
+      <div class="welcomeTip">${btn('demo','先看演示','Play','link')}<span>${cards.length?'导入时会按尾号匹配已登记的卡':'添加银行卡只需卡号后四位'}</span></div>
     </div>
     <div class="example" aria-label="示例，两条 68 元的流水合并为一笔消费">
       <div class="samplePaper">
@@ -33,16 +38,29 @@ function figure(value,m) {
   return `<span class="unit">${value<0?'−¥':'¥'}</span>${digits.replace(/[^0-9,]/g,'')}<span class="decimal">.${decimal}</span>`;
 }
 const sized=v=>Math.abs(v)>=1e11?'wide':Math.abs(v)>=1e8?'compact':'';
+// Surface the same provisional criteria as the ledger, with a route to each check.
+export function estimateReasons(m){
+  const s=m.totals,items=[];
+  if(s.reviewCount){
+    const details=[s.pending.length?s.pending.length+' 对疑似重复暂按两笔计算':'',s.flags.length?s.flags.length+' 笔收支需要确认':''].filter(Boolean);
+    items.push({title:s.reviewCount+' 项待核对',detail:details.join('，')+'。核对后金额可能变动。',action:'reviewTab',tab:'pending',link:'去核对',icon:'GitMerge'});
+  }
+  if(m.alertFiles>0)items.push({title:m.alertFiles+' 份账单有导入提示',detail:'请查看导入历史，检查是否有遗漏或无法识别的交易。',action:'importHistory',link:'看导入历史',icon:'FileSpreadsheet'});
+  const names=s.counts.slice(0,3).filter(c=>!c.count).map(c=>({wx:'微信',ali:'支付宝',cmb:m.book.multi?'银行卡':'招行'})[c.source]);
+  if(names.length)items.push({title:names.length===1?names[0]+'暂无流水':'部分来源暂无流水',detail:periodWord(m)+'未见'+names.join('、')+'的流水。如果没有使用这些方式，不需要补录。',action:'coverage',link:'看账单来源',icon:'Files'});
+  return items;
+}
 function stats(m){
-  const s=m.totals;
-  const warning=m.alertFiles>0||s.reviewCount>0||s.counts.slice(0,3).some(c=>!c.count);
+  const s=m.totals,reasons=estimateReasons(m);
+  const hint=reasons.length?btn('explainEstimate','暂计 · '+h(reasons[0].title)+i('ChevronRight',13),'','estimateHint',
+    `aria-label="了解暂计原因，${h(reasons.map(x=>x.title).join('，'))}"`):'';
   const surplus=s.balance>=0;
   const ratio=s.income>0&&!m.hide?Math.round(s.balance/s.income*1000)/10:null;
   const incomeInfo=s.returned?'已扣除垫付回款 '+money(s.returned,m):s.incomes.length+' 笔收入';
   const balanceInfo=ratio!==null&&ratio>=0&&ratio<=100?'结余率 '+ratio+'%':surplus?'收入减净支出':'净支出高于收入';
   return `<section class="summaryGrid" aria-label="${periodWord(m)}收支">
     <div class="mainSummary">
-      <div class="summaryLabel">${warning?'暂计净支出':periodWord(m)+'净支出'}${tool('rules','净支出怎么算','CircleHelp')}</div>
+      <div class="summaryLabel">${periodWord(m)}净支出${tool('rules','净支出怎么算','CircleHelp')}${hint}</div>
       <div class="net numeric ${sized(s.net)}">${figure(s.net,m)}</div>
       <div class="equation"><span>支出 ${money(s.paid,m)}</span>${s.recovered?`<button class="paidExplain" data-action="reviewTab" data-tab="repaid">− 已收回 ${money(s.recovered,m)}</button>`:''}<span>− 退款 ${money(s.refund,m)}</span></div>
     </div>
@@ -62,18 +80,18 @@ function stats(m){
 }
 function coverage(m){
   const s=m.totals, missing=s.counts.slice(0,3).filter(c=>!c.count);
-  const warning=[m.alertFiles?m.alertFiles+' 份账单有导入提示':'',missing.length?'部分来源没有记录':''].filter(Boolean).join('，');
+  const warning=m.alertFiles?m.alertFiles+' 份账单有导入提示':missing.length?'部分来源没有记录':'';
   const pending=[s.pending.length?s.pending.length+' 对疑似重复暂按两笔算':'',s.flags.length?s.flags.length+' 笔收支待确认':''].filter(Boolean).join('，');
   const sourceButtons=s.counts.filter(c=>c.source!=='manual'||c.count).map(c=>
     c.source==='cmb'&&(c.count||s.card.count)?`<button data-action="filterSource" data-source="cmb" class="sourceLine cardShortcut" title="银行原始流水 ${c.count} 条，查看微信、支付宝及银行单列付款">
       <span class="sourceText">${sourceMark(m.book.multi?'bank':'cmb',true)}${m.book.multi?'银行卡付款':'招行卡付款'}</span><b>${s.card.provisional?'暂计 ':''}${money(s.card.paid,m)}</b>${i('ChevronRight',13)}</button>`:
     `<button data-action="filterSource" data-source="${c.source}" class="sourceLine ${c.count?'':'missing'}" title="${c.count?'查看该来源明细':periodWord(m)+'未见该来源流水'}">${sourceText(m.book.multi&&c.source==='cmb'?'bank':c.source,true)}<span>${c.count?c.count+' 条':'暂无'}</span></button>`).join('');
   return `<div class="coverage">
-    <div class="sources">${sourceButtons}<button type="button" class="sourceMore" data-action="coverage" aria-label="核对账单来源" title="核对账单来源">来源核对${i('ChevronRight',14)}</button></div>
+    <div class="sources">${sourceButtons}<button type="button" class="sourceMore" data-action="coverage" aria-label="核对账单来源" title="核对账单来源">${i('ListChecks',16)}<span>来源核对</span></button></div>
     <div class="checks">
-      ${warning?btn('goImport',warning,'CircleAlert','sourceWarn'):''}
+      ${warning?btn(m.alertFiles?'importHistory':'coverage',warning,'CircleAlert','sourceWarn'):''}
       <button class="mergeLine" data-action="reviewTab" data-tab="links" title="${s.avoided?'排除重复支出 '+money(s.avoided,m):'查看已合并流水'}">${i('GitMerge',15)}<span>已合并 ${s.links.length} ${s.links.some(l=>l.group?.combined)?'笔扣款':'对'}</span>${s.avoided?`<span class="avoided"> · 去重 ${money(s.avoided,m)}</span>`:''}</button>
-      ${s.reviewCount?`<button data-action="reviewTab" data-tab="pending" class="todoLink" title="${pending}"><span></span>${s.reviewCount} 项待核对${i('ArrowRight',15)}</button>`:`<span class="cleared">${i('CheckCheck',16)} 核对完成</span>`}
+      ${s.reviewCount?`<button data-action="reviewTab" data-tab="pending" class="todoLink" title="${pending}">去核对${i('ArrowRight',15)}</button>`:`<span class="cleared">${i('CheckCheck',16)} 核对完成</span>`}
     </div>
   </div>`;
 }
@@ -182,8 +200,8 @@ function structure(m){
     return `<circle ${attrs(g)} cx="60" cy="60" r="48" pathLength="100" stroke="${g.color}" style="--slice:${g.color}"
        stroke-dasharray="${Math.max(.001,g.weight-gap)} 100" stroke-dashoffset="${-g.start-gap/2}"/>`;
   }).join('');
-  const lines=key.map(g=>`<button ${attrs(g)} class="legendItem" aria-label="${h(g.name)} ${money(g.cents,m)}，占 ${h(g.pct)}">
-    <span class="swatch" style="--slice:${g.color}"></span><span>${h(g.name)}</span><b>${money(g.cents,m)}</b></button>`).join('');
+  const lines=key.map(g=>`<button ${attrs(g)} class="legendItem${!m.hide&&g.cents>=1e7?' longMoney':''}" aria-label="${h(g.name)} ${money(g.cents,m)}，占 ${h(g.pct)}">
+    <span class="swatch" style="--slice:${g.color}"></span><span>${h(g.name)}</span><span class="legendShare numeric" aria-hidden="true">${h(g.pct)}</span><b>${money(g.cents,m)}</b></button>`).join('');
   return `<section class="graph categoriesGraph">
     <div class="cardHeading"><h2>支出构成</h2>${btn('categories','全部分类'+i('ChevronRight',14),'','link')}</div>
     ${gross?`<div class="structure">

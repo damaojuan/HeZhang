@@ -77,6 +77,12 @@ export function monthPicker(m,year=Number(m.month.slice(0,4))) {
     <div class="monthGrid">${list.join('')}</div>`,
     '<span class="footnote">圆点表示有流水</span>'+btn('jumpMonth','回到本月','','link push',`data-value="${today().slice(0,7)}"`),'compactModal');
 }
+export function showEstimate(items){
+  const reasons=items.map(r=>`<div class="reasonRow">
+    <span class="reasonIcon">${i(r.icon,18)}</span><div><h3>${h(r.title)}</h3>
+    <p>${h(r.detail)}</p>${btn(r.action,h(r.link)+i('ArrowRight',15),'','link',r.tab?'data-tab="'+r.tab+'"':'')}</div></div>`).join('');
+  show('为什么净支出是暂计？',`<div class="reasonList">${reasons}</div>`,btn('rules','查看计算规则','CircleHelp','link')+btn('close','知道了','','btn primary'));
+}
 export function coverageDialog(m) {
   const s=m.totals,rows=s.counts.filter(c=>c.source!=='manual'||c.count);
   const outside=m.book.links.filter(l=>within(l.bank.day,m.month,m.span)&&!within(l.wallet.day,m.month,m.span)).length;

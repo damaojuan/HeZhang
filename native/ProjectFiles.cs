@@ -76,8 +76,17 @@ namespace HeZhang
                     file.Flush(true);
                 }
                 if (File.Exists(target)) {
-                    Plain(target);
-                    File.Replace(temporary,target,null);
+                    // A scanner may briefly hold the previous theme file after a rapid switch.
+                    for (int attempt=0; ; attempt++) {
+                        Plain(target);
+                        try { File.Replace(temporary,target,null); break; }
+                        catch (IOException ex) {
+                            int code=ex.HResult & 0xFFFF;
+                            if (attempt>=3 || (code!=32 && code!=33 && code!=1175) ||
+                                !File.Exists(temporary) || !File.Exists(target)) throw;
+                            Thread.Sleep(20*(attempt+1));
+                        }
+                    }
                 } else File.Move(temporary,target);
             } finally {
                 if (File.Exists(temporary)) File.Delete(temporary);

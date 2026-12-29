@@ -47,7 +47,7 @@ export function imports(m){
   </section>${intakePanel(m)}</div>
   <div class="bankImportTip">${i('CreditCard',18)}<span>银行卡表格按尾号识别，缺少尾号可在预览时指定。PDF 仅支持招行一卡通。</span>${btn('guide','查看表格格式','FileText','link','data-source="bank"')}${btn('nav','管理银行卡','Settings2','link','data-to="accounts"')}</div>
   <div class="sectionTitle"><h2>如何获取账单</h2><span>建议选择相同时间段的全部交易</span></div>${guideCards()}
-  <div class="sectionTitle"><h2>导入历史 <small>${batches.length} 份</small></h2><span>只保留有新增记录的批次</span></div>
+  <div class="sectionTitle"><h2 id="importHistory" tabindex="-1">导入历史 <small>${batches.length} 份</small></h2><span>只保留有新增记录的批次</span></div>
   <div class="card batchHistory">${batches.length?batches.map(b=>`<div class="batchRow">
     ${fileHead(b,`<div class="batchCount"><b>新增 ${countStr(b)}</b><small>${b.skipped?'重复 '+b.skipped+' 条 · ':''}${new Date(b.when).toLocaleDateString('zh-CN')} 导入</small></div>${tool('removeBatch','撤销此批导入','Trash2',`data-id="${b.id}"`)}`,batchFunding(b,m))}
     ${fileStatus(b)}</div>`).join(''):blank('Inbox','还没有导入记录','导入后可在此查看每批的条数和时间范围。')}</div>`;

@@ -4,7 +4,11 @@
 .heroCopy h2{font-size:clamp(34px,3.9vw,58px);letter-spacing:-.05em;font-weight:750;line-height:1.2}
 .heroCopy h2 span{color:var(--accent)}
 .heroCopy p{font-size:15px;line-height:1.9;margin:16px 0 26px}
-.heroCopy .btn{min-height:42px;padding:9px 19px}
+.heroCopy .actions{flex-wrap:wrap}
+.heroCopy .btn{min-height:42px;padding:9px 17px}
+.welcomeTip{display:flex;align-items:center;gap:8px 14px;margin-top:16px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.welcomeTip .link{color:var(--green);gap:6px;font-size:14px}
+.welcomeTip span{padding-left:14px;border-left:1px solid var(--line)}
 .example{display:grid;place-items:center;flex:0 1 45%;position:relative;isolation:isolate;max-width:500px;padding:22px 0}
 .example:before,.example:after{position:absolute;content:"";background:var(--accent);height:92%;width:64%;max-width:245px;transform:translate(12%,-3%) rotate(10deg);z-index:-2;border-radius:5px}
 .example:after{transform:translate(-6%,3%) rotate(-8deg);background:var(--rail);z-index:-1}
@@ -23,7 +27,16 @@
 .summaryGrid{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);align-items:center;gap:18px;padding:13px 0 25px}
 .summaryLabel,.metricLabel,.equation,.coverage,.sources,.checks,.cleared,.sideSummary small{display:flex;align-items:center}
 .summaryLabel,.metricLabel{gap:7px;color:var(--sub);font-size:14px;line-height:24px;font-weight:520}
-.summaryLabel{gap:4px}
+.summaryLabel{gap:4px;flex-wrap:wrap}
+.estimateHint{margin-left:5px;min-height:24px;gap:3px;padding:3px 6px 3px 10px;font-size:12px;font-weight:550;line-height:1.45;color:var(--amber);background:var(--gold);border-radius:7px}
+.estimateHint:hover{box-shadow:inset 0 0 0 1px var(--ochre)}
+.reasonRow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;padding:18px 0}
+.reasonRow:first-child{padding-top:4px}
+.reasonRow:last-child{padding-bottom:0}
+.reasonRow+.reasonRow{border-top:1px solid var(--line)}
+.reasonRow p{text-wrap:pretty;font-size:14px;line-height:1.8;margin:5px 0 7px}
+.reasonRow .link{color:var(--hot);font-size:14px;gap:5px}
+.reasonIcon{display:grid;place-items:center;border-radius:10px;width:36px;height:36px;background:var(--gold);color:var(--amber)}
 .summaryLabel .tool{width:22px;height:22px;color:var(--muted)}
 .summaryLabel .ico{width:15px;height:15px}
 .numeric{white-space:nowrap}
@@ -52,7 +65,7 @@
 /* Coverage and review are one line of context, with review always reachable. */
 .coverage{justify-content:space-between;padding:14px 0 16px;border-top:1px solid var(--line);gap:9px 10px;flex-wrap:wrap}
 .sources,.checks{gap:6px clamp(12px,1.35vw,24px);flex-wrap:wrap}
-.sourceMore{gap:1px;font-size:12.5px;line-height:24px;color:var(--sub)}
+.sourceMore{gap:5px;font-size:13px;line-height:24px;color:var(--sub);padding:0 0 0 14px;border-left:1px solid var(--edge)}
 .sourceMore:hover{color:var(--hot)}
 .sourceLine{gap:6px}
 .sourceLine .sourceText{color:var(--fg)}
@@ -62,8 +75,7 @@
 .mergeLine,.cleared{color:var(--sub)}
 .cleared .ico{color:var(--green)}
 .avoided{margin-left:-2px}
-.todoLink{color:var(--hot);font-weight:600}
-.todoLink span{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:1px}
+.todoLink{color:var(--hot);font-weight:600;padding-inline:9px;border-radius:6px;background:var(--tint)}
 .sourceLine:hover>span,.checks button:hover{color:var(--hot)}
 
 /* Trends share one sheet with category breakdown. */
@@ -128,7 +140,9 @@
 .exploring .ringReadout b{font-size:clamp(16px,1.55vw,23px)}
 .exploring circle:not(.isFocus){opacity:.55}
 .donut circle.isFocus{stroke-width:21}
-.legend{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.legend{container:legend / inline-size;display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.legendShare{display:none;color:var(--sub);font-size:12px;font-weight:450;text-align:right}
+@container legend (min-width:222px){.legendItem:not(.longMoney) .legendShare{display:block;min-width:41px}}
 .legendItem{gap:9px;min-height:clamp(34px,2.9vw,44px);font-size:13px;white-space:nowrap;justify-content:flex-start;color:var(--sub);border-radius:6px;padding:0 7px}
 .legendItem .swatch{flex:none;width:9px;height:9px;border-radius:3px}
 .legendItem>span:nth-child(2){text-overflow:ellipsis;overflow:hidden;min-width:0}
@@ -149,6 +163,12 @@
   .sideSummary{padding-left:24px}
   .plot{--axis:45px}
 }
+@media(min-width:786px) and (max-width:1165px){
+  .guideCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guideCards .guideCard{border-radius:0}
+  .guideCards .guideCard:nth-child(odd){border-left:0}
+  .guideCard:nth-child(n+3){border-top:1px solid var(--line)}
+}
 @media(max-width:1080px){
   :root{--space:20px;--sidebar:161px;--gutter:14px}
   .summaryGrid{grid-template-columns:minmax(0,41fr) minmax(0,59fr);padding-block:9px 21px;gap:11px}
@@ -163,7 +183,7 @@
   .titleGroup{gap:13px}
   .charts{--pad:14px;grid-template-columns:54fr 46fr}
   .avoided{display:none}
-  .sourceMore{font-size:0;width:18px;margin-left:-6px}
+  .sourceMore{padding-left:10px}
   .structure{gap:6px}
   .legendItem{padding-inline:3px;gap:6px;font-size:12px}
   .legendItem b{font-size:13px}
@@ -232,6 +252,10 @@
   .ticks>div>span{padding-right:5px}
   .heroCopy .actions,.titleGroup{flex-wrap:wrap}
   .heroCopy br{display:none}
+  .welcomeTip span{padding:0;border-left:0}
+  .heroCopy .btn{padding-inline:12px}
+  .estimateHint{font-size:12px}
+  .sourceMore{padding-left:0;border-left:0}
   .heroCopy h2{font-size:29px}
   .welcome{padding:21px}
   .sideSummary{padding-left:9px}

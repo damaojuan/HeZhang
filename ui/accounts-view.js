@@ -7,10 +7,13 @@ const allCards=m=>m.ledger.cards||[];
 const title=c=>c.nick||c.bank||'待确认银行卡';
 const typeText=c=>cardTypes[c.type]||'银行卡';
 const sub=c=>[c.nick?c.bank:'',typeText(c),c.tail?'•• '+c.tail:'未分卡',c.archived?'已停用':''].filter(Boolean).join(' · ');
-const walletThumb=c=>{
+const bankTones=new Map(Object.entries({'招商银行':'rose','中国建设银行':'indigo','中国工商银行':'coral','中国农业银行':'teal','交通银行':'indigo','中国银行':'rose','平安银行':'coral'}));
+const cardTint=c=>{
   const n=Number(c.tail?.slice(-2)||0);
-  const tint=({'招商银行':'rose','中国建设银行':'indigo','中国工商银行':'coral','中国农业银行':'teal','交通银行':'indigo','中国银行':'rose','平安银行':'coral'})[c.bank]||['indigo','teal','rose','coral','plum'][n%5];
-  return `<span class="cardArt ${tint} ${c.archived?'archived':''}" aria-hidden="true"><em></em><b>${c.tail||'••••'}</b></span>`;
+  return bankTones.get(c.bank)||['indigo','teal','rose','coral','plum'][n%5];
+};
+const walletThumb=c=>{
+  return `<span class="cardArt ${cardTint(c)} ${c.archived?'archived':''}" aria-hidden="true"><em></em><b>${c.tail||'••••'}</b></span>`;
 };
 export function fundPicker(cards,current=''){
   return options({'':'未指定',...Object.fromEntries(cards.filter(c=>!c.archived||current===c.id).map(c=>[c.id,labelCard(c)]))},current);
@@ -38,11 +41,11 @@ export function accountRank(m){
     `aria-pressed="${metric===id}" data-value="${id}"`)).join('');
   const items=listed.slice(0,m.rankAll?listed.length:4).map((c,j)=>{
     const width=m.hide?0:Math.abs(c[metric])/max*100;
-    return `<button class="rankRow" data-action="fundRows" data-value="${h(c.key)}" data-metric="${metric}" title="${h(labelCard(c))} · 查看明细">
+    return `<button class="rankRow" data-tone="${cardTint(c)}" data-action="fundRows" data-value="${h(c.key)}" data-metric="${metric}" title="${h(labelCard(c))} · 查看明细">
       <span class="rankIndex">${j+1}</span>${walletThumb(c)}
       <span class="rankBody"><span class="rankTitle"><strong>${h(title(c))}</strong><small>${h(sub(c))}</small></span>
       <span class="fundTrack"><b class="${c[metric]<0?'negative':''}" style="width:${width}%"></b></span></span>
-      <span class="rankMoney numeric">${money(c[metric],m)}<small>${c.platform?'含平台标注':c.count+' 笔消费'}</small></span>${i('ChevronRight',14)}</button>`;
+      <span class="rankMoney numeric">${money(c[metric],m)}<small>${c.count?c.count+(c.platform?' 笔 · 含平台标注':' 笔消费'):'本期退款'}</small></span>${i('ChevronRight',14)}</button>`;
   }).join('');
   const unknown=other.map(c=>btn('fundRows',h(c.bank||'银行卡')+'未分卡 '+money(c[metric],m)+i('ChevronRight',13),'','link',`data-value="${h(c.key)}" data-metric="${metric}"`)).join('');
   return `<section class="card accountRank">
@@ -84,8 +87,8 @@ export function accountPage(m){
   const item=c=>{
     const key=cardKey(c),usage=m.all.card.ranking.find(r=>r.key===key);
     return `<div class="managedRow">
-      <button class="cardIdentity" data-action="fundRows" data-value="${h(key)}" data-metric="net">
-      ${walletThumb(c)}<span class="clip"><strong>${h(title(c))}</strong><small>${h(sub(c))}</small></span></button>
+      <button class="cardIdentity" data-action="fundRows" data-value="${h(key)}" data-metric="net" title="${h(labelCard(c))} · 查看明细">
+      ${walletThumb(c)}<span class="clip"><span class="identityName"><strong>${h(title(c))}</strong><span class="typeFlag ${c.type}">${h(typeText(c))}</span></span><small>${h([c.nick?c.bank:'','尾号 '+c.tail,c.archived?'已停用':''].filter(Boolean).join(' · '))}</small></span></button>
       <div class="cardUsage">${usage?.count?usage.count+' 笔消费':'暂无消费记录'}<small>所有月份</small></div>
       <div class="actions">${!c.archived&&m.desktop&&!m.demo?btn('bankImport','导入账单','Upload','btn subtle',`data-id="${c.id}"`):''}
         ${btn('editCard','编辑','PenLine','link',`data-id="${c.id}"`)}

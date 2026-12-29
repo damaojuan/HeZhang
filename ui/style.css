@@ -132,14 +132,15 @@ header{min-height:clamp(82px,6.65vw,100px);display:flex;justify-content:space-be
 .sourceMark.small{width:22px;height:22px;border-radius:6px}
 .sourceMark.small b{font-size:13px}
 .catIcon{width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--cat) 13%,var(--surface));color:color-mix(in srgb,var(--cat) 78%,var(--fg))}
-.guideCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.guideCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .guideCard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;gap:12px;padding:20px 22px;border:0;border-radius:0;background:transparent}
 .guideCard+.guideCard{border-left:1px solid var(--line)}
 .guideCard:first-child{border-radius:var(--radius) 0 0 var(--radius)}
 .guideCard:last-child{border-radius:0 var(--radius) var(--radius) 0}
 .guideCard>div{display:flex;gap:12px;align-items:center}
 .guideCard>div>.ico{margin-left:auto;color:var(--muted)}
-.guideCard p{font-size:13px}
+.guideCard p{text-wrap:balance;font-size:13px;color:var(--sub);line-height:1.7}
+.guideCard:focus-visible{outline-offset:-3px}
 .guideCard:hover{background:var(--soft)}
 .tipLine{margin-top:20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);line-height:1.6}
 .tipLine>.ico{color:var(--green)}

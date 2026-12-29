@@ -17,10 +17,10 @@ import {openInbox,selectedFiles,inboxSelection,zoomPicture,updateDraft,readDraft
 import {pictureDraft,pictureFile,blankPictureRow} from './screen.js';
 import {openZip} from './archives.js';
 import {shell,btn,options,blank,money} from './components.js';
-import {home} from './dashboard.js';
+import {home,estimateReasons} from './dashboard.js';
 import {ledgerList,review,cleanFilter,filtered,rowsPanel} from './lists.js';
 import {imports,dataPage,rangeOf,previewNeedsCheck} from './files.js';
-import {dialog,dismiss,show,dialogError,ask,guide,rules,monthPicker,coverageDialog,categoriesDialog,catChoices,manual,detail,findPair,filePassword,backupForm} from './dialogs.js';
+import {dialog,dismiss,show,dialogError,ask,guide,rules,monthPicker,coverageDialog,showEstimate,categoriesDialog,catChoices,manual,detail,findPair,filePassword,backupForm} from './dialogs.js';
 
 const $=id=>document.getElementById(id);
 bindLegend();
@@ -257,6 +257,7 @@ async function command(action,a) {
     case 'guide':guide(source,desktop&&!m.demo);break;
     case 'rules':rules();break;
     case 'coverage':coverageDialog(m);break;
+    case 'explainEstimate':showEstimate(estimateReasons(m));break;
     case 'categories':categoriesDialog(m);break;
     case 'nextMonth':case 'prevMonth':case 'jumpMonth':{
       const month=action==='jumpMonth'?value:monthAdd(m.month,action==='nextMonth'?1:-1);
@@ -341,6 +342,11 @@ async function command(action,a) {
     case 'resetEdit': await persist(setEdit(m.ledger,id,null),'已恢复自动归类');break;
     case 'new':if(canEdit()) manual(m);break;
     case 'deleteManual':confirmRemove(m.ledger.batches.find(b=>b.rows[0]?.id===id)?.id);break;
+    case 'importHistory':
+      navigate('import');
+      $('importHistory')?.focus({preventScroll:true});
+      $('importHistory')?.scrollIntoView({block:'start'});
+      break;
     case 'goImport':navigate('import');break;
     case 'folder':if(desktop&&!m.demo)await displayFolder(value);break;
     case 'inbox':case 'refreshInbox':{

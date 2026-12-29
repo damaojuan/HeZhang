@@ -16,8 +16,9 @@
 .dashboardBottom>.card{padding:19px var(--pad) 12px;min-width:0;margin:0}
 .dashboardBottom .cardHeading{min-height:32px;padding:0;border:none}
 .accountRank{display:flex;flex-direction:column}
-.rankNote{font-size:12.5px;color:var(--sub);line-height:1.65;margin:7px 0 8px}
+.rankNote{font-size:13px;color:var(--sub);line-height:1.65;margin:7px 0 8px}
 .rankRow{display:grid;grid-template-columns:16px auto minmax(0,1fr) auto 14px;gap:13px;text-align:left;min-height:67px;width:100%;padding:12px 0;align-items:center}
+.rankRow:hover .rankTitle strong{color:var(--hot)}
 .rankRow+.rankRow{border-top:1px solid var(--faint)}
 .rankRow:hover{background:var(--soft);box-shadow:-9px 0 var(--soft),9px 0 var(--soft)}
 .rankRow>.ico,.rankIndex{color:var(--quiet)}
@@ -29,11 +30,16 @@
 .rankTitle strong{font-weight:600}
 .rankTitle small,.rankMoney small{color:var(--sub)}
 .fundTrack{display:block;height:5px;border-radius:3px;background:var(--soft);margin-top:8px;overflow:hidden}
-.fundTrack b{height:100%;display:block;border-radius:3px;background:color-mix(in srgb,var(--accent) 76%,var(--surface))}
-.rankRow:first-of-type .fundTrack b{background:var(--accent)}
-.rankRow .fundTrack b.negative{background:var(--green)}
+.fundTrack b{height:100%;display:block;border-radius:3px;background:var(--tone)}
+.rankRow[data-tone]{--tone:#55769c}
+.rankRow[data-tone=teal]{--tone:#448574}
+.rankRow[data-tone=rose]{--tone:#b95560}
+.rankRow[data-tone=coral]{--tone:#d46945}
+.rankRow[data-tone=plum]{--tone:#846ca4}
+:root[data-theme=dark] .rankRow .fundTrack b{background:color-mix(in srgb,var(--tone) 74%,white)}
+.rankRow .fundTrack b.negative,:root[data-theme=dark] .rankRow .fundTrack b.negative{background:var(--green)}
 .rankMoney{display:grid;gap:2px;min-width:98px;text-align:right;white-space:nowrap;font-size:16px;font-weight:630}
-.rankMoney small{font-size:11.5px;letter-spacing:0}
+.rankMoney small{font-size:12px;letter-spacing:0}
 .rankFoot{margin-top:auto;padding:12px 0 3px;border-top:1px solid var(--line);justify-content:space-between;flex-wrap:wrap;row-gap:5px}
 .rankFoot .link{font-size:12.5px}
 .showRanks{align-self:center;margin:5px 0 10px}
@@ -59,7 +65,16 @@
 .cardArt em{position:absolute;left:13%;top:22%;width:19%;height:24%;background:linear-gradient(130deg,#e8c98a,#f7e9c9);border-radius:2px}
 .cardArt b{position:absolute;right:10%;bottom:8%;font:600 10px/1.2 var(--num);color:#fff;letter-spacing:.06em;text-shadow:0 1px 2px rgb(0 0 0 / .35)}
 .cardArt.archived{filter:grayscale(1)}
-.cardIdentity .cardArt{width:70px}
+.cardIdentity .cardArt{width:76px}
+.cardIdentity .identityName{display:flex;align-items:center;gap:9px}
+.identityName strong{overflow:hidden;text-overflow:ellipsis}
+.typeFlag{background:var(--pale);color:var(--green);font-weight:500;font-size:12px;line-height:20px;padding:1px 7px;border-radius:5px;flex:none}
+.typeFlag.credit{color:var(--blue);background:var(--sky)}
+.bankRegistry .cardIdentity small{margin-top:4px}
+.bankRegistry .cardIdentity .clip{flex:1}
+.bankRegistry .cardIdentity{min-height:52px}
+.managedRow .actions .link{min-height:34px;padding:0 3px}
+.managedRow .actions [data-action=toggleCard]{color:var(--muted)}
 .cardIdentity .cardArt b{font-size:12px}
 .cardIdentity{gap:16px;text-align:left;justify-content:flex-start}
 .cardIdentity strong,.managedRow>.clip strong{color:var(--fg);font-size:15px;font-weight:620}
@@ -174,6 +189,8 @@ button.cardIdentity:hover strong{color:var(--hot)}
   .rankIndex,.rankRow>.ico{display:none}
   .rankTitle{display:grid;gap:1px}
   .rankRow .cardArt{width:45px}
+  .cardIdentity .cardArt{width:60px}
+  .cardIdentity .identityName{gap:6px}
   .fundMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fixedWays{grid-template-columns:minmax(0,1fr);gap:9px}
   .fixedWay>span:last-child{display:block}
