@@ -1,3 +1,4 @@
+import {mac,platformUser} from './platform.js';
 import {today,monthAdd,amount,dateTime,parseTime,mask,escapeText as h,sources,kinds,within} from './values.js';
 import {icon as i} from './icons.js';
 import {emptyLedger,validate,addManual,setEdit,decide,splitGroup,withoutBatch} from './ledger.js';
@@ -71,7 +72,7 @@ function switchMonth(month){
 function render(top=false) {
   const previous=document.querySelector('main')?.scrollTop||0, before=snapshot();
   if(m.failure){
-    $('app').innerHTML=`<section class="fault card">${blank('ShieldAlert','未能读取本机账本',h(m.failure)+'<br>当前文件会保留，请检查原 Windows 用户，或选择下方的恢复方式。',`<div class="actions">${btn('previous','读取上一版','RotateCcw')}${btn('restore','从备份恢复','ArchiveRestore','btn primary')}</div>`)}</section>`;
+    $('app').innerHTML=`<section class="fault card">${blank('ShieldAlert','未能读取本机账本',h(m.failure)+'<br>当前文件会保留，请检查原'+platformUser+'，或选择下方的恢复方式。',`<div class="actions">${btn('previous','读取上一版','RotateCcw')}${btn('restore','从备份恢复','ArchiveRestore','btn primary')}</div>`)}</section>`;
     return;
   }
   $('app').innerHTML=shell(m,views[m.page](m));
@@ -130,7 +131,7 @@ async function persist(next,text,{after,canUndo=true}={}) {
 }
 function canEdit(){
   if(desktop||m.demo)return true;
-  show('请使用桌面程序',`<p class="explanation">请在项目文件夹双击“合账本.exe”后导入和保存账单。浏览器预览只提供演示。</p>`,
+  show('请使用桌面程序',`<p class="explanation">请打开合账本桌面应用后导入和保存账单。浏览器预览只提供演示。</p>`,
     btn('close','知道了')+btn('demo','打开演示','Play','btn primary'),'compactModal');
   return false;
 }
@@ -232,7 +233,7 @@ function confirmRemove(id) {
 }
 async function beginPicture(action) {
   if(!desktop||m.demo||m.failure||m.page!=='import'||m.preview||m.scan||dialog.open||busy)return;
-  lock(true,action==='capture'?'请框选账单区域，按 Esc 可取消…':'正在本机识别截图…');
+  lock(true,action==='capture'?(mac?'请选择账单截图…':'请框选账单区域，按 Esc 可取消…'):'正在本机识别截图…');
   try{
     const result=await takePicture(action);
     if(!result)return;
@@ -411,10 +412,10 @@ async function command(action,a) {
       const list=filtered(m);
       if(!list.length||m.demo) break;
       ask('导出明文明细',`<p>将导出当前筛选的 ${list.length} 笔明细，含真实金额、商户和备注。合并付款按订单逐笔列出，同组共用一个合付组号。银行卡付款列供核对，不能与总账支出相加。</p>
-        <p>将存到项目的 exports 文件夹。CSV 是明文，不能用来恢复账本。</p>`,'导出到 exports','confirmCsv');break;
+        <p>将存到 exports 文件夹。CSV 是明文，不能用来恢复账本。</p>`,'导出到 exports','confirmCsv');break;
     }
     case 'confirmCsv':{
-      if(!m.demo&&await writeCsv(filtered(m))){dismiss();notify('明细已导出到项目的 exports 文件夹');}break;
+      if(!m.demo&&await writeCsv(filtered(m))){dismiss();notify('明细已导出到 exports 文件夹');}break;
     }
   }
 }
@@ -479,7 +480,7 @@ async function submitForm(event) {
       if(restore) {
         const candidate=await decryptCopy(await backupFile.text(),f.pass);
         showRestore(candidate);backupFile=null;
-      } else if(await writeBackup(m.ledger,f.pass)){dismiss();notify('加密备份已保存到项目的 backups 文件夹');}
+      } else if(await writeBackup(m.ledger,f.pass)){dismiss();notify('加密备份已保存到 backups 文件夹');}
     } finally {lock(false);}
   }
 }
@@ -558,7 +559,7 @@ document.addEventListener('input',event=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(!e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||e.code!=='KeyV'||e.repeat||e.isComposing)return;
+  if(!(mac?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey)||e.shiftKey||e.altKey||e.code!=='KeyV'||e.repeat||e.isComposing)return;
   if(!desktop||m.demo||m.page!=='import'||m.preview||m.scan||busy||dialog.open||m.failure)return;
   if(e.target.closest('input,textarea,select,[contenteditable]'))return;
   e.preventDefault();beginPicture('pasteImage').catch(fail);
@@ -578,6 +579,23 @@ document.addEventListener('drop',e=>{
   e.preventDefault();$('dropScreen').hidden=true;
   if(acceptsDrop(e))readFiles([...e.dataTransfer.files],m.page==='import'?m.sourceMode:'').catch(fail);
 });
+
+// Only allow a fixed set of menu actions sent by the macOS app. A shortcut
+// must never drop an import preview, abandon a form or navigate during a save.
+if(mac)globalThis.hezhangMenu=key=>{
+  if(busy||dialog.open||m.preview||m.scan||m.failure||!document.documentElement.dataset.ready)return false;
+  switch(key){
+    case 'new':command('new',{}).catch(fail);break;
+    case 'find':
+      if(m.page!=='list')toList();
+      $('query')?.focus();$('query')?.select();break;
+    case 'home':case 'list':case 'review':case 'accounts':case 'import':case 'data':
+      command('nav',{to:key}).catch(fail);break;
+    case 'privacy':command('privacy',{}).catch(fail);break;
+    default:return false;
+  }
+  return true;
+};
 
 // Only a unique pending suggestion may open. Startup never submits a form.
 function openRequestedCheckout(stamp){

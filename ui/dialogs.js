@@ -174,7 +174,7 @@ export function filePassword(invalid=false,type='PDF',name='') {
 }
 export function backupForm(restore=false) {
   show(restore?'读取独立备份':'创建加密备份',`<form class="form" id="backupForm" data-restore="${restore?1:0}" autocomplete="off">
-    <p>${restore?'输入这份备份对应的口令。下一步核对备份信息，当前账本不会立即改变。':'加密文件将写入项目的 backups 文件夹。请另设口令，忘记后无法恢复。'}</p>
+    <p>${restore?'输入这份备份对应的口令。下一步核对备份信息，当前账本不会立即改变。':'加密文件将写入 backups 文件夹。请另设口令，忘记后无法恢复。'}</p>
     <label>备份口令<input type="password" required name="pass" maxlength="200" autocomplete="new-password" autofocus placeholder="${restore?'输入口令':'至少 10 个字符'}"></label>
     ${restore?'':'<label>再次输入<input type="password" name="again" required maxlength="200" autocomplete="new-password"></label>'}
     </form>`,btn('close','取消')+`<button type="submit" class="btn primary" form="backupForm">${restore?'读取备份':'保存到 backups'}</button>`,'compactModal');

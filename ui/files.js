@@ -1,3 +1,4 @@
+import {locationName,defaultLocation,mac} from './platform.js';
 import {btn,tool,guideCards,sourceMark,sourceText,options,blank,money} from './components.js';
 import {escapeText as h,sources,sum} from './values.js';
 import {icon as i} from './icons.js';
@@ -101,16 +102,16 @@ export function dataPage(m){
     <div class="dataStats"><div><b>${counts}</b><small>原始流水</small></div><div><b>${m.book.entries.length}</b><small>合并后记录</small></div><div><b>${m.book.links.length}</b><small>已合并银行流水</small></div><div><b>${new Set(m.book.raw.map(r=>r.day.slice(0,7))).size}</b><small>有记录的月份</small></div></div>
     <div class="footnote">${m.demo?'演示数据仅暂存在内存里，退出演示后不会保留。':'交易时间范围　'+rangeOf(m.book.raw)}</div>
   </section>
-  ${lock?'':`<section class="card projectLocation"><div class="cardHeading"><h3>项目文件夹</h3>${btn('folder','打开项目','FolderOpen','link','data-value="root"')}</div><p>${h(m.projectDir||'合账本.exe 所在目录')}</p>
+  ${lock?'':`<section class="card projectLocation"><div class="cardHeading"><h3>${locationName}</h3>${btn('folder',mac?'在访达中显示':'打开项目','FolderOpen','link','data-value="root"')}</div><p>${h(m.projectDir||defaultLocation)}</p>
     <div class="actions">${btn('folder','账单收件夹','Inbox','btn subtle','data-value="incoming"')}${btn('folder','加密备份','FileLock2','btn subtle','data-value="backups"')}${btn('folder','导出明细','FileText','btn subtle','data-value="exports"')}</div></section>`}
   <div class="sectionTitle"><h2>备份与恢复</h2></div>
   <section class="card settings">
-    ${sub('FileLock2','创建加密备份','保存在项目的 backups 文件夹。更换电脑或重装系统前请另存一份到安全位置。',btn('backup','创建备份','Download','btn primary',lock||!counts&&!m.ledger.cards?.length?'disabled':''))}
-    ${sub('ArchiveRestore','从独立备份恢复','选择 .hzbook 备份并输入备份口令。核对条数后再替换当前账本。',btn('restore','选择备份','Upload','btn',lock?'disabled':''))}
-    ${sub('RotateCcw','恢复上一次保存','每次写入时保留上一版，只可在原 Windows 用户下恢复。',btn('previous','读取上一版','','btn',lock?'disabled':''))}
+    ${sub('FileLock2','创建加密备份','保存在 backups 文件夹。换电脑或重装系统前请另存一份到安全位置。',btn('backup','创建备份','Download','btn primary',lock||!counts&&!m.ledger.cards?.length?'disabled':''))}
+    ${sub('ArchiveRestore','从独立备份恢复','选择 Windows 或 Mac 上创建的 .hzbook 文件，输入口令并核对条数后再替换当前账本。',btn('restore','选择备份','Upload','btn',lock?'disabled':''))}
+    ${sub('RotateCcw','恢复上一次保存','每次写入时保留上一版，只可在原电脑的同一用户下恢复。',btn('previous','读取上一版','','btn',lock?'disabled':''))}
   </section>
   <div class="sectionTitle"><h2>隐私与文件</h2></div>
-  <section class="card privacyInfo"><p>${i('ShieldCheck',18)}<span>账本保存在项目的 <code>data</code> 文件夹，用当前 Windows 账户加密。能使用该登录会话的人也能打开应用。保护好电脑的登录密码，离开时请锁屏。</span></p>
-  <p>${i('FileText',18)}<span>原始下载文件保持原样。导出明细存放在 <code>exports</code>，CSV 是明文。请勿公开项目中的账单、备份和导出文件。</span></p>
+  <section class="card privacyInfo"><p>${i('ShieldCheck',18)}<span>账本保存在 <code>data</code> 文件夹，${mac?'由登录钥匙串保管本机加密密钥':'用当前 Windows 账户加密'}。能使用该登录会话的人也能打开应用。保护好电脑的登录密码，离开时请锁屏。</span></p>
+  <p>${i('FileText',18)}<span>原始下载文件保持原样。导出明细存放在 <code>exports</code>，CSV 是明文。请勿公开账单、备份和导出文件。</span></p>
   <p>${i('CloudOff',18)}<span>合账本不连接银行、微信或支付宝，不提供云同步。支持人民币个人账单和多张储蓄卡、信用卡。银行卡只需登记后四位。</span></p></section>`;
 }

@@ -1,0 +1,69 @@
+// Executed only from --check in a fresh, temporary profile. All inputs are fictional.
+const one = q => document.querySelector(q);
+const idle = () => !document.body.classList.contains('busy');
+const button = action => one('[data-action="'+action+'"]');
+const click = action => {
+  const b=button(action);
+  if(!b||b.disabled)throw Error('button '+action);
+  b.click();
+};
+const until = async (name,fn) => {
+  for(let n=0;n<180;n++){
+    if(fn())return;
+    await new Promise(r=>setTimeout(r,40));
+  }
+  throw Error(name);
+};
+const requireState = (what,x) => {if(!x)throw Error(what);};
+try{
+  await until('boot',()=>document.documentElement.dataset.ready);
+  requireState('desktop bridge',document.documentElement.dataset.ready==='desktop');
+  requireState('WebCrypto',isSecureContext&&crypto.subtle&&crypto.randomUUID);
+  requireState('platform',document.body.innerText.includes('Mac 钥匙串保护')&&!document.body.innerText.includes('Windows'));
+  requireState('theme',document.documentElement.dataset.theme==='dark');
+  requireState('window',document.documentElement.scrollWidth<=innerWidth+1);
+  click('demo');
+  requireState('demo',one('.demoStrip')&&one('.record'));
+  click('exitDemo');
+  requireState('blank',!one('.demoStrip')&&!one('.record'));
+  requireState('menu new',window.hezhangMenu('new'));
+  const form=one('#manualForm');
+  requireState('guard',!window.hezhangMenu('list'));
+  form.elements.cost.value='26.80';
+  form.elements.peer.value='合账本自检咖啡';
+  form.requestSubmit();
+  await until('first save',()=>idle()&&!one('dialog[open]')&&one('.record'));
+  requireState('menu search',window.hezhangMenu('find')&&one('#query'));
+  requireState('menu import',window.hezhangMenu('import'));
+  requireState('native shortcut',one('.captureWay')?.innerText.includes('⌘'));
+  click('inbox');
+  await until('inbox',()=>idle()&&one('.pickFile'));
+  const input=one('.pickFile');
+  if(!input.checked)input.click();
+  click('readInbox');
+  await until('CSV preview',()=>idle()&&button('commitImport'));
+  if(one('#acceptWarnings'))one('#acceptWarnings').click();
+  requireState('preview guard',!window.hezhangMenu('data'));
+  click('commitImport');
+  await until('second save',()=>idle()&&one('main[data-view=home]'));
+  window.hezhangMenu('list');
+  click('exportCsv');
+  click('confirmCsv');
+  await until('CSV export',()=>idle()&&!one('dialog[open]'));
+  window.hezhangMenu('data');
+  requireState('two rows',one('.dataStats b')?.textContent==='2');
+  click('backup');
+  const pass = crypto.randomUUID();
+  const bf = one('#backupForm');
+  bf.elements.pass.value=pass;bf.elements.again.value=pass;
+  bf.requestSubmit();
+  await until('backup',()=>idle()&&!one('dialog[open]'));
+  click('previous');
+  await until('previous',()=>idle()&&button('commitRestore'));
+  requireState('restore confirmation',one('#dialog').innerText.includes('1 条'));
+  click('close');
+  click('theme');
+  await until('light theme',()=>document.documentElement.dataset.theme==='light');
+  await new Promise(r=>setTimeout(r,240));
+  return 'ok';
+}catch(e){return 'check: '+String(e.message).slice(0,120);}

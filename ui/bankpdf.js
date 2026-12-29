@@ -220,7 +220,10 @@ export async function readBankPdf(data,askPassword,options={}) {
     data, isEvalSupported:false, disableFontFace:true, useSystemFonts:false,
     cMapUrl:new URL('./vendor/pdf/cmaps/',import.meta.url).href, cMapPacked:true,
     standardFontDataUrl:new URL('./vendor/pdf/standard_fonts/',import.meta.url).href,
-    useWasm:false, useWorkerFetch:true, stopAtErrors:true, maxImageSize:1
+    useWasm:false, stopAtErrors:true, maxImageSize:1,
+    // On macOS the bundled worker uses the in-memory font and character-map
+    // reader. Windows uses its regular WebView2 virtual origin and real worker.
+    ...(globalThis.hezhangPdfData?{useWorkerFetch:false,BinaryDataFactory:globalThis.hezhangPdfData}:{useWorkerFetch:true})
   });
   let canceled=false;
   let failPassword;

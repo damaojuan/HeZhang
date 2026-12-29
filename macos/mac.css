@@ -1,0 +1,21 @@
+/* Native macOS type and keyboard controls, loaded only in the AppKit shell. */
+:root{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  --num:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;
+}
+button,.navItem,.brand,.themeSwitch,.dropZone,kbd{-webkit-user-select:none}
+img{-webkit-user-drag:none}
+button{-webkit-appearance:none}
+input[type=date],input[type=time]{min-width:0;box-sizing:border-box}
+input::-webkit-date-and-time-value{text-align:left}
+select{font-family:inherit}
+dialog::backdrop{-webkit-backdrop-filter:blur(3px)}
+kbd{font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+.secure small{letter-spacing:0}
+.numeric,.amount,.previewNums b,.dataStats b{font-feature-settings:"tnum" 1}
+:focus-visible{outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}

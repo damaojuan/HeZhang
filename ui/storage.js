@@ -1,3 +1,4 @@
+import {macBridge} from './platform.js';
 import {emptyLedger, validate} from './ledger.js';
 import {kinds, sources, precise} from './values.js';
 import {personalAmount,netAmount} from './reimburse.js';
@@ -5,28 +6,36 @@ import {cardEvidence,cardPaid} from './card.js';
 import {isBank,cardTypes} from './accounts.js';
 import {otherMethod} from './combined.js';
 
-const bridge=globalThis.chrome?.webview;
-export const desktop=!!bridge;
+const bridge=macBridge?null:globalThis.chrome?.webview;
+export const desktop=!!(bridge||macBridge);
 let serial=0,revision=0;
 const pending=new Map();
-if(bridge) bridge.addEventListener('message',event=>{
-  const {id,error,value,rev}=event.data;
+function receive({id,error,value,rev}){
   const callback=pending.get(id);
   if(!callback) return;
   pending.delete(id);
   if(error) callback.reject(Error(error));
   else {
-    if(Number.isSafeInteger(rev)) revision=rev;
+    if(Number.isSafeInteger(rev)&&rev>revision) revision=rev;
     callback.resolve(value);
   }
-});
+}
+if(bridge)bridge.addEventListener('message',event=>receive(event.data));
 function request(op,body=''){
-  if(!bridge) return Promise.reject(Error('请双击“合账本.exe”使用本机存储。'));
+  if(!desktop) return Promise.reject(Error('请打开合账本桌面应用后使用本机存储。'));
   return new Promise((resolve,reject)=>{
     const id=++serial;
     pending.set(id,{resolve,reject});
-    try{bridge.postMessage({op,body,id,rev:revision});}
-    catch(err){pending.delete(id);reject(Error('未能连接本机存储，请重新启动应用。'));}
+    const message={op,body,id,rev:revision};
+    const disconnected=()=>receive({id,error:'未能连接本机存储，请重新启动应用。'});
+    try{
+      if(macBridge){
+        Promise.resolve(macBridge.postMessage(message)).then(result=>{
+          if(!result||result.id!==id)return disconnected();
+          receive(result);
+        },disconnected);
+      }else bridge.postMessage(message);
+    }catch{disconnected();}
   });
 }
 export const writeTheme=theme=>request('appearance',theme);

@@ -1,3 +1,4 @@
+import {mac,shortcut} from './platform.js';
 import {btn,tool,sourceMark,options,blank,money} from './components.js';
 import {escapeText as h,kinds,showMoney,amount} from './values.js';
 import {icon as i} from './icons.js';
@@ -12,8 +13,8 @@ export function intakePanel(m){
   return `<div class="intakeGrid">
     <section class="card way captureWay">
       <div class="wayHeading"><span class="wayIcon">${i('ScanLine',22)}</span><h2>微信账单画面</h2></div>
-      <p>框选日期、商户和金额，或按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴截图。</p>
-      <div class="actions">${btn('capture','框选画面','','btn')}${btn('pasteImage','粘贴截图','Copy','link')}</div>
+      <p>${mac?'选择一张微信账单截图':'框选日期、商户和金额'}，或按 <kbd>${shortcut}</kbd> + <kbd>V</kbd> 粘贴截图。</p>
+      <div class="actions">${btn('capture',mac?'选择截图':'框选画面','','btn')}${btn('pasteImage','粘贴截图','Copy','link')}</div>
     </section>
     <section class="card way">
       <div class="wayHeading"><span class="wayIcon folderIcon">${i('Inbox',22)}</span><h2>账单收件夹</h2></div>

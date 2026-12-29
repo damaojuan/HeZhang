@@ -1,3 +1,4 @@
+import {protection} from './platform.js';
 import {escapeText as h, sources, kinds, showMoney, today,periods,periodStart} from './values.js';
 import {isBank,compactName,labelCard} from './accounts.js';
 import {icon as i} from './icons.js';
@@ -86,13 +87,13 @@ export function shell(m,body){
   const activeMonth=['home','list','review'].includes(active);
   const noData=!m.book.raw.length&&active==='home';
   return `<aside>
-    <div class="brand" title="合账本 1.6.0"><img src="mark.svg" alt="" width="35" height="35"><span>合账本</span></div>
+    <div class="brand" title="合账本 1.7.0"><img src="mark.svg" alt="" width="35" height="35"><span>合账本</span></div>
     <nav aria-label="主导航">${nav('home','LayoutDashboard')}${nav('list','Rows3')}${nav('review','GitMerge')}${nav('accounts','WalletCards')}${nav('import','FolderInput')}</nav>
     <div class="navBase">
       ${m.demo?btn('exitDemo',m.desktop?'回到我的账本':'退出演示','ArrowLeft','navItem backDemo','title="退出演示" aria-label="退出演示"'):btn('demo','演示账本','Play','navItem','title="演示账本" aria-label="演示账本"')}
       ${nav('data','DatabaseBackup')}
       ${themeControl()}
-      <div class="secure">${i(m.demo?'FlaskConical':'ShieldCheck',17)}<span>${m.demo?'演示模式':m.desktop?'仅保存在本机':'浏览器预览'}<small>${m.demo?'退出时清空演示改动':m.desktop?'Windows 账户保护':'请用桌面程序记账'}</small></span></div>
+      <div class="secure">${i(m.demo?'FlaskConical':'ShieldCheck',17)}<span>${m.demo?'演示模式':m.desktop?'仅保存在本机':'浏览器预览'}<small>${m.demo?'退出时清空演示改动':m.desktop?protection:'请用桌面程序记账'}</small></span></div>
     </div>
   </aside>
   <main data-view="${active}" tabindex="-1"><div class="wrap">
