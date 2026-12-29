@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip"><strong>下载 Windows 版</strong></a> · <a href="macos/README.md"><strong>Mac 版指南</strong></a> · <a href="#开始使用">开始使用</a> · <a href="#一顿火锅的账">合账示例</a> · <a href="#导入自己的账单">账单格式</a> · <a href="docs/guide.md">手册</a>
-  <br><sub>Windows 10 / 11　·　macOS 14+（测试中）　·　账本保存在本机　·　无需登录</sub>
+  <a href="https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-macOS-universal.dmg"><strong>下载 Mac 版</strong></a> · <a href="#开始使用">开始使用</a> · <a href="#一顿火锅的账">合账示例</a> · <a href="#导入自己的账单">账单格式</a> · <a href="docs/guide.md">手册</a>
+  <br><sub>Windows 10 / 11　·　macOS 14+（Apple 芯片与 Intel）　·　账本保存在本机　·　无需登录</sub>
 </p>
 
 <p align="center">
@@ -48,7 +48,11 @@
 
 导入各平台导出的账单，文件在本机处理。合账本不需要你的支付平台或银行密码。
 
-**Mac · macOS 14 或更新版本**　Apple 芯片和 Intel 共用同一个应用。查看 [Mac 安装、构建与迁移说明](macos/README.md)。测试版使用临时签名，尚未通过 Apple 公证。下载以[正式发布页的附件](https://github.com/damaojuan/HeZhang/releases/latest)为准。
+**Mac · macOS 14 或更新版本**
+
+1. [**下载 Mac 通用版**](https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-macOS-universal.dmg)　Apple 芯片和 Intel 共用一个 DMG。当前版本使用临时签名，尚未经过 Apple 公证。请先在[发布页](https://github.com/damaojuan/HeZhang/releases/latest)核对校验值。
+2. 打开 DMG，把「合账本」拖入「应用程序」。推出安装磁盘，再从「应用程序」打开。[安装提示与迁移指南](macos/README.md)
+3. 按 **⌘O** 导入账单，或按 **⇧⌘O** 在访达中打开账单收件夹。
 
 **Windows 10 / 11 · 64 位**
 
@@ -56,7 +60,7 @@
 2. 右键选择「全部解压」，放到自己能写入的新文件夹。双击里面的 `合账本.exe`，旁边的 `快速上手.html` 有离线图解。
 3. 点「先看演示」试试合账。退出演示后，从空白账本开始。下次使用时打开同一个文件夹里的程序。
 
-**已有账本？** 先在旧版「数据与备份」里创建加密备份，并妥善保存口令。将新版解压到新文件夹，在空账本中恢复备份。核对数据后再处理旧目录。
+**已有账本？** 先在旧版「数据与备份」里创建加密备份，并妥善保存口令。Mac 原机升级时，按 **⌘Q** 退出后替换旧应用即可。Windows 换目录或跨平台迁移时，在空账本中恢复备份，核对数据后再处理旧目录。
 
 <details>
 <summary><strong>从源码构建 Windows 版</strong></summary>
