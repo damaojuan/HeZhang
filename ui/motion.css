@@ -1,0 +1,40 @@
+/* Short transitions only on state changes. Never interpolate currency amounts. */
+@keyframes slideY{from{transform:translateY(var(--from))}}
+@keyframes slideX{from{transform:translateX(var(--from)) scaleX(var(--stretch))}}
+@keyframes rise{from{transform:translateY(5px);opacity:.4}}
+@keyframes soften{from{opacity:.15}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleY(.01)}}
+@keyframes reveal{from{opacity:0;transform:translateY(7px) scale(.992)}}
+@keyframes expire{to{transform:scaleX(0)}}
+@keyframes check{from{stroke-dashoffset:30}}
+@media(prefers-reduced-motion:no-preference){
+  .navItem.travelling:before{animation:slideY .25s var(--ease)}
+  .tabs .on.travelling:after,.segment .chosen.travelling:before{animation:slideX .25s var(--ease);transform-origin:0 50%}
+  .newView #content,.summaryGrid.newMonth .numeric{animation:rise .25s var(--ease)}
+  .newView .summaryGrid .numeric{animation:none}
+  .drawPlot .linePlot .stroke{stroke-dasharray:1.01;animation:trace .64s var(--ease)}
+  .drawPlot .linePlot .area,.drawPlot .lastPoint .cursorDot{animation:soften .45s ease .15s backwards}
+  .drawPlot .bar b{animation:grow .34s var(--ease) calc(var(--index) * 7ms) backwards}
+  .drawPlot .spendCalendar{animation:rise .22s var(--ease)}
+  .bar b,.track{transition:background-color .22s}
+  .track:after,.dayNight>*,.samplePaper,.example:before,.example:after{transition:transform .32s var(--ease),opacity .18s}
+  .samplePaper:hover{transform:rotate(0deg) translateY(-3px)}
+  .example:has(.samplePaper:hover):before{transform:translate(16%,-3%) rotate(13deg)}
+  .example:has(.samplePaper:hover):after{transform:translate(-8%,4%) rotate(-12deg)}
+  .donut circle{transition:stroke-width .18s var(--ease),opacity .18s}
+  .graphTip,.cursorDot{transition:opacity .12s}
+  .link>.ico,.guideCard>div>.ico,.todoLink .ico,.sideSummary .metricLabel>.ico:last-child,.record>.ico{transition:transform .18s var(--ease)}
+  .link:hover>.ico:last-child:not(:first-child),.guideCard:hover>div>.ico,.todoLink:hover .ico,button.sideSummary:hover .metricLabel>.ico:last-child,.record:hover>.ico{transform:translateX(2px)}
+  .tool:active:enabled,.btn:active:enabled{transform:scale(.967)}
+  dialog[open]{animation:reveal .18s var(--ease)}
+  dialog[open]::backdrop{animation:soften .16s ease-out}
+  #notifications .toast{animation:rise .22s var(--ease)}
+  .toast.canUndo{position:relative;overflow:hidden}
+  .toast.canUndo:after{content:"";position:absolute;inset:auto 0 0 0;height:2px;background:var(--accent);animation:expire 8s linear forwards;transform-origin:0 50%}
+  .toast:not(.progress) .ico path:last-child{stroke-dasharray:30;animation:check .38s var(--ease)}
+}
+.progressRing{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}

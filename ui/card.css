@@ -1,0 +1,87 @@
+/* A purchase has one place in the combined book and may have card funding. */
+.sourceLine.cardShortcut{gap:5px;white-space:nowrap;color:var(--fg)}
+.cardShortcut b{font-size:13px;letter-spacing:-.01em;font-weight:630}
+.cardShortcut .ico:last-child{color:var(--muted)}
+.cardShortcut:hover,.cardShortcut:hover .ico:last-child{color:var(--hot)}
+.cardFunding,.directNote{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:18px 22px 13px;min-width:0}
+.ledgerPanel .cardFunding,.directNote{margin-bottom:13px}
+.cardFundingTop{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);align-items:center;gap:clamp(16px,2.6vw,44px)}
+.cardOverviewTotal{display:flex;align-items:flex-start;flex-direction:column;min-width:0}
+.cardFundingTitle{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--sub);font-weight:540}
+.cardFundingTitle span{font-weight:400;color:var(--muted);font-size:12px}
+.cardOriginal{color:var(--fg);font-size:clamp(25px,2.5vw,36px);font-weight:640;letter-spacing:-.035em;gap:8px;line-height:1.2;margin:5px 0 7px}
+.cardOriginal>.ico,.cardChannel>.ico{color:var(--quiet)}
+.cardOriginal:hover .ico,.cardOriginal:hover,.cardChannel:hover>.ico{color:var(--hot)}
+.cardEvidenceList{display:flex;flex-direction:column;align-items:stretch;max-width:100%;margin-left:-5px}
+.cardEvidence{color:var(--sub);font-size:12.5px;gap:16px;justify-content:space-between;min-height:25px;line-height:1.35;padding:3px 5px;border-radius:5px}
+.cardEvidence b{color:var(--fg);font-weight:580;white-space:nowrap;font-family:var(--num);font-size:13px}
+.cardEvidence[data-value=platform] span,.recordSource .cardMarked{color:var(--amber)}
+.cardChannels{display:grid;grid-template-columns:minmax(0,1fr);border-left:1px solid var(--line);padding-left:clamp(14px,2.6vw,44px);gap:1px}
+.cardChannel{font-size:13px;border-radius:6px;justify-content:flex-start;min-height:37px;gap:9px;padding:4px 7px;min-width:0}
+.cardChannel>span:nth-child(2){text-align:left;white-space:nowrap}
+.cardChannel b{margin-left:auto;font-weight:620;font-size:15px;white-space:nowrap}
+.cardChannel small{margin-left:12px}
+.cardChannel:hover,.cardEvidence:hover{background:var(--soft)}
+.cardChannel[aria-pressed=true],.cardEvidence[aria-pressed=true]{background:var(--tint)}
+.cardChannel[aria-pressed=true] b,.cardEvidence[aria-pressed=true] b{color:var(--hot)}
+.cardFoot,.cardOffset,.directNote{display:flex;align-items:center;gap:6px 13px;flex-wrap:wrap;color:var(--sub);font-size:12.5px;line-height:1.75}
+.cardFoot{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;justify-content:space-between}
+.cardFoot>div{flex:1;min-width:min(260px,100%)}
+.cardFoot button,.cardOffset button{font-size:inherit;color:var(--fg);gap:2px;line-height:inherit}
+.cardFoot button:hover,.directNote button:hover,.cardOffset button:hover{color:var(--hot)}
+.cardFoot button:not(.link){margin-left:6px}
+.cardOffset{margin-top:9px}
+.cardOffset b{color:var(--fg)}
+.directNote{padding:12px 16px}
+.directNote .link{margin-left:auto;color:var(--hot)}
+.directNote>span{flex:1;min-width:min(260px,100%)}
+.sourceStats .sourceStatsHead,.sourceStats .sourceSum{padding-right:78px}
+.sourceStats .link{min-width:65px}
+.sourceStats .sourceMark{width:32px;height:32px;border-radius:9px}
+.sourceStats>div{padding:10px 0}
+.accountingTitle{margin:21px 0 4px}
+.accountingTitle+.explanation{font-size:13px}
+dialog:has(.cardDialog){width:min(704px,94vw)}
+.cardDialog{padding:15px 17px 11px;background:var(--paper);border-radius:9px}
+.cardDialog .cardFundingTop{gap:17px}
+.cardDialog .cardChannels{padding-left:17px}
+.cardDialog .cardOriginal{font-size:28px}
+.cardDialog .cardChannel{min-height:34px}
+.cardDialog .cardFoot{margin-top:10px}
+@media(max-width:1200px){
+  .coverage .avoided{display:none}
+}
+@media(max-width:1080px){
+  .cardFunding{padding:14px 16px 11px}
+  .cardShortcut b{font-size:12.5px}
+  .coverage .sources{gap:7px 11px}
+}
+@media(max-width:950px){
+  .coverage{align-items:center;gap:8px 10px}
+  .cardChannel{gap:7px}
+  .cardChannel small{margin-left:6px}
+  .cardChannel b{font-size:14px}
+  .cardChannels,.cardDialog .cardChannels{padding-left:12px}
+  .cardFundingTop{gap:12px}
+  .recordSource .cardMarked{font-size:10.5px}
+}
+@media(max-width:680px){
+  .cardFunding .cardFundingTop{grid-template-columns:minmax(0,1fr);gap:10px}
+  .cardFunding .cardChannels{padding:9px 0 0;border:0;border-top:1px solid var(--line)}
+  .cardEvidenceList{width:100%}
+  .cardFundingTitle{justify-content:space-between;width:100%}
+  .cardFoot .link{margin-left:auto}
+  .sourceStats>div{flex-wrap:wrap;gap:6px}
+  .sourceStats>div>.sourceMark{display:none}
+  .sourceStats .sourceStatsHead,.sourceStats .sourceSum{padding-right:0}
+  .sourceStats .link{min-width:0}
+  .sourceStats .sourceStatsHead span:first-child{margin-right:auto}
+  .cardFoot>div{flex-basis:100%}
+}
+@media(max-width:490px){
+  .sourceStats .link{flex-basis:100%;justify-content:flex-end}
+  .cardFunding{padding:12px}
+  .cardChannel{padding-inline:3px}
+  .cardChannel small{font-size:11px}
+  .directNote .link{white-space:normal}
+}

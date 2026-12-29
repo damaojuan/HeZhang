@@ -1,0 +1,205 @@
+/* Time selection stays with the titles on overview, transactions and reconciliation. */
+.periodControls,.fixedWay,.managedRow,.cardIdentity,.fundFocus,.rankFoot,.methodsTitle,.fundProof,.detectedCards,.detectedPayments{display:flex;align-items:center;gap:12px;min-width:0}
+.periodControls{gap:14px}
+.monthSwitch,.periodTabs{flex:none}
+.periodTabs button{padding:4px 11px;font-size:13px;min-height:31px}
+#periodSelect{display:none;min-width:0;width:107px;font-size:13px;min-height:36px;padding:5px 7px}
+.periodControls .monthTitle{font-variant-numeric:tabular-nums}
+.sourceMark.bank{--brand:var(--blue)}
+.recordSource .fundTag{max-width:94px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.recordSource .fundTag.cardMarked{color:var(--amber)}
+.filters select,#sourceMode{max-width:min(100%,280px);text-overflow:ellipsis}
+:where(.filters,.form,.importAccount) select{overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Account totals and recent activity share the same baseline as the graphs above. */
+.dashboardBottom{--pad:clamp(18px,1.85vw,30px);margin-top:18px;display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);gap:18px}
+.dashboardBottom>.card{padding:19px var(--pad) 12px;min-width:0;margin:0}
+.dashboardBottom .cardHeading{min-height:32px;padding:0;border:none}
+.accountRank{display:flex;flex-direction:column}
+.rankNote{font-size:12.5px;color:var(--sub);line-height:1.65;margin:7px 0 8px}
+.rankRow{display:grid;grid-template-columns:16px auto minmax(0,1fr) auto 14px;gap:13px;text-align:left;min-height:67px;width:100%;padding:12px 0;align-items:center}
+.rankRow+.rankRow{border-top:1px solid var(--faint)}
+.rankRow:hover{background:var(--soft);box-shadow:-9px 0 var(--soft),9px 0 var(--soft)}
+.rankRow>.ico,.rankIndex{color:var(--quiet)}
+.rankIndex{font:600 14px var(--num);text-align:center}
+.rankRow:first-of-type .rankIndex,.rankRow:hover>.ico{color:var(--hot)}
+.rankBody,.rankTitle>*{min-width:0}
+.rankTitle{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;row-gap:0}
+.rankTitle>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rankTitle strong{font-weight:600}
+.rankTitle small,.rankMoney small{color:var(--sub)}
+.fundTrack{display:block;height:5px;border-radius:3px;background:var(--soft);margin-top:8px;overflow:hidden}
+.fundTrack b{height:100%;display:block;border-radius:3px;background:color-mix(in srgb,var(--accent) 76%,var(--surface))}
+.rankRow:first-of-type .fundTrack b{background:var(--accent)}
+.rankRow .fundTrack b.negative{background:var(--green)}
+.rankMoney{display:grid;gap:2px;min-width:98px;text-align:right;white-space:nowrap;font-size:16px;font-weight:630}
+.rankMoney small{font-size:11.5px;letter-spacing:0}
+.rankFoot{margin-top:auto;padding:12px 0 3px;border-top:1px solid var(--line);justify-content:space-between;flex-wrap:wrap;row-gap:5px}
+.rankFoot .link{font-size:12.5px}
+.showRanks{align-self:center;margin:5px 0 10px}
+.rankFoot .push{margin-left:auto}
+.noCards{display:flex;flex:1;align-items:center;justify-content:center;gap:10px;margin:12px 0 18px;background:var(--paper);border-radius:9px;color:var(--muted);min-height:100px;text-align:center;padding:15px}
+.dashboardBottom .latest .records{margin-top:8px;padding:0}
+.dashboardBottom .latest .record{grid-template-columns:minmax(0,1fr) auto minmax(min-content,85px) 14px;gap:11px;min-height:58px;padding:9px 0}
+.dashboardBottom .latest .recordName{gap:11px}
+.dashboardBottom .latest .recordSource,.dashboardBottom .latest .recordKind,.dashboardBottom .latest .recordDate small{display:none}
+.dashboardBottom .latest .recordDate{white-space:nowrap;color:var(--muted);font-size:12px}
+.dashboardBottom .latest .recordAmount{white-space:nowrap}
+.dashboardBottom .latest .recordName small{font-size:12px}
+.dashboardBottom .latest .recordName .catIcon{height:32px;width:32px}
+
+/* Original miniature card artwork, drawn at the window's native scale. */
+.cardArt{--shade1:#354568;--shade2:#5c7da0;position:relative;isolation:isolate;flex:none;display:block;width:54px;aspect-ratio:1.6;border-radius:6px;overflow:hidden;background:linear-gradient(125deg,var(--shade1),var(--shade2));box-shadow:inset 0 0 0 1px rgb(0 0 0 / .04)}
+.cardArt.teal{--shade1:#20574f;--shade2:#509684}
+.cardArt.rose{--shade1:#8e3447;--shade2:#cd6b6d}
+.cardArt.coral{--shade1:#af3f2a;--shade2:#df8557}
+.cardArt.plum{--shade1:#5c4a79;--shade2:#9282ab}
+.cardArt:before,.cardArt:after{content:"";position:absolute;border-radius:50%;z-index:-1;width:118%;height:180%;border:1px solid rgb(255 255 255 / .24);top:-111%;left:19%;transform:rotate(-24deg)}
+.cardArt:after{top:-81%;left:42%;background:rgb(255 255 255 / .08)}
+.cardArt em{position:absolute;left:13%;top:22%;width:19%;height:24%;background:linear-gradient(130deg,#e8c98a,#f7e9c9);border-radius:2px}
+.cardArt b{position:absolute;right:10%;bottom:8%;font:600 10px/1.2 var(--num);color:#fff;letter-spacing:.06em;text-shadow:0 1px 2px rgb(0 0 0 / .35)}
+.cardArt.archived{filter:grayscale(1)}
+.cardIdentity .cardArt{width:70px}
+.cardIdentity .cardArt b{font-size:12px}
+.cardIdentity{gap:16px;text-align:left;justify-content:flex-start}
+.cardIdentity strong,.managedRow>.clip strong{color:var(--fg);font-size:15px;font-weight:620}
+.cardIdentity small,.managedRow>.clip small,.cardUsage small{font-size:12.5px;color:var(--sub);display:block}
+button.cardIdentity:hover strong{color:var(--hot)}
+
+/* Registered payment methods and statement assignment */
+.accountsPage{padding:9px 0 20px}
+.methodsTitle{margin:29px 0 13px;align-items:baseline;flex-wrap:wrap;row-gap:5px}
+.methodsTitle:first-child{margin-top:0}
+.methodsTitle>span,.cardUsage{font-size:13px;color:var(--sub)}
+.fixedWays{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.fixedWay{padding:17px 22px;background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);gap:15px}
+.fixedWay small{display:block;margin-top:2px}
+.fixedWay>span:last-child{margin-left:auto;color:var(--sub);font-size:12px;background:var(--soft);padding:3px 10px;border-radius:20px}
+.managedRow{margin:0 clamp(16px,1.8vw,26px);padding:20px 0;gap:18px}
+.managedRow+.managedRow{border-top:1px solid var(--faint)}
+.managedRow>.cardIdentity{flex:1 1 40%}
+.managedRow .actions{gap:19px;justify-content:flex-end}
+.bankRegistry .managedRow .actions{min-width:275px}
+.managedRow .actions .tool{width:25px}
+.managedRow .actions .btn{min-height:34px;font-size:13px;padding:6px 13px}
+.cardUsage{min-width:110px;flex:0 0 22%;font-size:14px;color:var(--fg)}
+.cardUsage small{margin-top:3px}
+.pendingBanks .managedRow{justify-content:space-between}
+.pendingBanks .btn{flex:none}
+.bankRegistry .blank{padding-block:35px}
+.retired{margin-top:22px}
+.retired summary{cursor:pointer;color:var(--sub);padding:10px 0}
+.detectedCards,.detectedPayments{flex-wrap:wrap}
+.detectedCards .btn{white-space:normal;overflow-wrap:anywhere}
+.accountsPage .helpTail{margin-top:18px}
+.form :is(input[readonly],select:disabled){color:var(--muted);background:var(--soft)}
+.fundFocus{padding:17px 20px;margin:1px 0 10px;justify-content:space-between;gap:20px}
+.fundMetrics{display:grid;grid-template-columns:repeat(4,minmax(85px,auto));gap:8px}
+.fundMetric{padding:9px 14px;display:flex;align-items:flex-start;gap:2px;flex-direction:column;border-radius:8px;min-width:0}
+.fundMetric small{color:var(--sub)}
+.fundMetric strong{font-size:16px;overflow-wrap:anywhere;text-align:left}
+.fundMetric:hover:not(div){background:var(--soft)}
+.fundMetric.selected{background:var(--tint);color:var(--hot)}
+.fundFocus>.link{flex:none}
+.fundProof,.importAccount,.detectedPayments{margin-top:12px;background:var(--soft);border:1px solid var(--line);padding:12px 16px;border-radius:9px;font-size:13px}
+.fundProof{color:var(--strong);background:var(--pale);border-color:var(--mint)}
+.fundProof span,.importAccount span,.detectedPayments span{overflow-wrap:anywhere}
+.importAccount.needsCard{background:var(--gold);border-color:var(--ochre)}
+.importAccount>div:first-child,.bindInputs{display:flex;flex-wrap:wrap;gap:12px;align-items:center;row-gap:5px}
+.importAccount>div>b,.detectedPayments strong{color:var(--green)}
+.importAccount.needsCard>div>b{color:var(--amber)}
+.bindInputs{margin:8px 0;gap:18px}
+.bindInputs label{display:flex;gap:10px;align-items:center;max-width:100%;flex-wrap:wrap}
+.bindInputs select{min-height:34px;width:auto;min-width:134px;max-width:100%;font-size:13px}
+.importAccount small{color:var(--sub)}
+.bankImportTip{display:flex;align-items:center;gap:10px;margin:12px 2px 0;color:var(--sub);font-size:13px;line-height:1.65;flex-wrap:wrap}
+.bankImportTip>span{flex:1 1 340px}
+.bankImportTip .link{margin-left:4px;flex:none}
+.bankImportTip .link:first-of-type{margin-left:auto}
+.formatSample{margin:15px 0}
+.formatSample code{display:block;font-size:13px;color:var(--sub);line-height:1.9;overflow-wrap:anywhere;margin-top:6px}
+.scanMethod select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.months .unreported>small{color:var(--quiet)}
+.months .unreported:before{content:"";width:40%;max-width:18px;position:absolute;bottom:1px;border-top:1px dashed var(--edge)}
+@media(max-width:970px){
+  .yearPlot .bar:last-child>small,.yearPlot .dayHit:last-child>small{left:auto;right:0;transform:none}
+}
+.months .graphTip{max-width:210px;white-space:normal;overflow-wrap:anywhere;width:max-content}
+@media(max-width:935px) and (min-width:786px),(max-width:520px){
+  .yearPlot :is(.bar,.dayHit):nth-child(even):not(:last-child)>small{display:none}
+}
+
+
+@media(max-width:1260px){
+  .periodControls,.titleGroup{gap:12px}
+  .periodTabs button{padding-inline:9px}
+  .dashboardBottom{--pad:18px}
+  .fundMetric{padding:8px 10px}
+}
+@media(max-width:1165px){
+  .periodTabs{display:none}
+  #periodSelect{display:block}
+  .dashboardBottom{grid-template-columns:minmax(0,1fr)}
+  .fundFocus{flex-wrap:wrap;row-gap:12px}
+  .fundMetrics{width:100%;order:1;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .managedRow .actions{gap:12px}
+  .bankRegistry .managedRow .actions{min-width:0}
+  .cardUsage{flex-basis:15%}
+}
+@media(max-width:985px){
+  .periodControls{gap:8px}
+  .periodControls .monthTitle{font-size:13px;padding-inline:3px;gap:2px}
+  .periodControls .tool{width:24px}
+  #periodSelect{width:100px}
+  .managedRow{gap:12px;flex-wrap:wrap}
+  .managedRow>.cardIdentity{flex-basis:60%}
+  .managedRow .actions{flex-basis:100%;justify-content:flex-start;gap:18px}
+  .cardUsage{text-align:right}
+  .bindInputs{gap:9px}
+  .fundFocus .cardIdentity{max-width:100%}
+  .fixedWay{padding:15px 16px}
+  .months .bar>small:not(:only-child){font-size:11px}
+}
+@media(max-width:790px){
+  header{flex-wrap:wrap;padding-block:13px}
+  .titleGroup{flex-wrap:wrap}
+  .fixedWay{gap:10px;padding:12px}
+  .fixedWay>span:last-child{display:none}
+  .fundMetric strong{font-size:14px}
+  .dashboardBottom{--pad:14px}
+}
+@media(max-width:630px){
+  .rankRow{gap:8px;grid-template-columns:auto minmax(0,1fr) auto}
+  .rankMoney{min-width:0}
+  .rankIndex,.rankRow>.ico{display:none}
+  .rankTitle{display:grid;gap:1px}
+  .rankRow .cardArt{width:45px}
+  .fundMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fixedWays{grid-template-columns:minmax(0,1fr);gap:9px}
+  .fixedWay>span:last-child{display:block}
+  .managedRow .actions{flex-wrap:wrap;gap:10px}
+  .cardUsage{text-align:left;font-size:12px;flex-basis:100%;margin-top:-4px}
+  .cardUsage small{display:inline;margin-left:8px;font-size:12px}
+  .managedRow>.cardIdentity{flex-basis:100%}
+  .periodControls{flex-wrap:wrap;gap:5px}
+  .dashboardBottom .latest .record{grid-template-columns:minmax(0,1fr) auto 14px;gap:7px}
+  .dashboardBottom .latest .recordDate{display:none}
+  .filters select,#sourceMode{max-width:100%}
+  .pendingBanks .managedRow>.clip{max-width:100%}
+}
+@media(max-width:490px){
+  .accountRank .cardHeading{flex-wrap:wrap;gap:8px}
+  .rankRow{grid-template-columns:minmax(0,1fr) auto}
+  .rankMoney{font-size:14px}
+  .rankTitle small{white-space:normal}
+  .rankRow .cardArt{display:none}
+  .methodsTitle{margin-top:18px}
+  .fundFocus{padding:13px}
+}
+@media(max-height:595px){
+  .brand{margin-block:12px 16px}
+  .navBase{padding-top:10px}
+  .navItem,.navBase .navItem{height:34px}
+  .secure{margin-top:9px;padding-top:10px}
+}
+
