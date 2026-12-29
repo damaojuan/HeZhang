@@ -36,11 +36,38 @@ try{
   requireState('menu search',window.hezhangMenu('find')&&one('#query'));
   requireState('menu import',window.hezhangMenu('import'));
   requireState('native shortcut',one('.captureWay')?.innerText.includes('⌘'));
-  click('inbox');
-  await until('inbox',()=>idle()&&one('.pickFile'));
-  const input=one('.pickFile');
-  if(!input.checked)input.click();
-  click('readInbox');
+  const inboxFile=async extension=>{
+    click('inbox');
+    await until('inbox',()=>idle()&&one('.pickFile'));
+    const all=[...document.querySelectorAll('.pickFile')];
+    for(const box of all){
+      if(box.checked!==box.closest('label').textContent.includes(extension))box.click();
+    }
+    requireState('one inbox file '+extension,all.filter(box=>box.checked).length===1);
+    click('readInbox');
+  };
+  if(typeof testPDF==='string'&&testPDF){
+    const previewPdf=async route=>{
+      await until('PDF preview '+route,()=>idle()&&one('.previewTop'));
+      const error=one('.fileError p')?.textContent;
+      requireState('PDF '+route+' '+error,!error);
+      const sample=one('.sample')?.textContent||'';
+      requireState('PDF counts '+route,one('.previewNums b')?.textContent==='3');
+      for(const word of ['26.38','20.00','12.38','2030-02-04','2030-02-06','花店']){
+        requireState('PDF fields '+route+' '+word,sample.includes(word));
+      }
+      click('cancelImport');
+    };
+    const pick=new DataTransfer();
+    pick.items.add(new File([Uint8Array.from(atob(testPDF),c=>c.charCodeAt(0))],'招商银行交易流水-自检.pdf',{type:'application/pdf'}));
+    const incoming=one('#incoming');
+    incoming.files=pick.files;
+    incoming.dispatchEvent(new Event('change',{bubbles:true}));
+    await previewPdf('selected');
+    await inboxFile('.pdf');
+    await previewPdf('inbox');
+  }
+  await inboxFile('.csv');
   await until('CSV preview',()=>idle()&&button('commitImport'));
   if(one('#acceptWarnings'))one('#acceptWarnings').click();
   requireState('preview guard',!window.hezhangMenu('data'));

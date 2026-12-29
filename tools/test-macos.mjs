@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validate} from '../ui/ledger.js';
 import {reconcile,summarize} from '../ui/match.js';
 import {demoLedger} from '../ui/demo.js';
-import {backupFixture} from '../macos/fixture.mjs';
+import {backupFixture,cmbPdfFixture} from '../macos/fixture.mjs';
 import {start as edge} from './test-context.mjs';
 const require=createRequire(import.meta.url);
 const {webkit}=require('playwright');
@@ -52,7 +52,9 @@ try {
       else if(op==='previous')value=db.old;
       else if(op==='csv')db.csv=body;
       else if(op==='backup')db.backup=body;
-      else if(op==='inbox')value={folder,files:[{ticket:'t',name:'微信支付.csv',size:content.byteLength,modified:'2026-12-15 09:00:00'}]};
+      else if(op==='inbox')value={folder,files:[{ticket:'t',name:'微信支付.csv',size:content.byteLength,modified:'2026-12-15 09:00:00'},
+        {ticket:'p',name:'招商银行交易流水-自检.pdf',size:atob(window.testPDF).length,modified:'2026-12-15 09:00:01'}]};
+      else if(op==='inboxRead'&&body==='p')value=window.testPDF;
       else if(op==='inboxRead'&&body==='t')value=btoa(String.fromCharCode(...content));
       else if(op==='appearance')db.theme=body;
       else if(op==='capture'||op==='pasteImage'){db.capture++;value=null}
@@ -68,6 +70,7 @@ try {
   const idle=()=>page.waitForFunction(()=>!document.body.classList.contains('busy'));
   const source=await readFile(path.join(root,'macos/SelfCheck.js'),'utf8');
   await page.evaluate(value=>{window.testArchive=value;},await backupFixture(storage.encryptCopy));
+  await page.evaluate(value=>{window.testPDF=value;},cmbPdfFixture().toString('base64'));
   const state=await page.evaluate('(async()=>{'+source+'})()');
   if(state!=='ok')console.error((await page.locator('body').innerText()).slice(-530));
   assert.equal(state,'ok');

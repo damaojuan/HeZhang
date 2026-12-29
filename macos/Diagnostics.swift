@@ -16,6 +16,7 @@ final class Diagnostics {
         do { try block() } catch { return }
         throw LedgerError("未拦截无效操作 · " + label)
     }
+    private let mockPDF = ProcessInfo.processInfo.environment["HEZHANG_TEST_PDF"] ?? ""
     func native(files: LocalFiles, template: URL) throws {
         let privateRoot = root.appendingPathComponent("fixture",isDirectory:true)
         let sample = try LocalFiles(root:privateRoot,template:template)
@@ -66,6 +67,9 @@ final class Diagnostics {
         try Disk.write(Data("changed".utf8),to:src)
         try rejects("substitution") { _ = try sample.readTicket(t2) }
         try Disk.write(bytes,to:files.folder("incoming").appendingPathComponent("微信支付.csv"))
+        if !mockPDF.isEmpty, let pdf = Data(base64Encoded:mockPDF) {
+            try Disk.write(pdf,to:files.folder("incoming").appendingPathComponent("招商银行交易流水-自检.pdf"))
+        }
         try files.appearance("dark")
         try check(files.dark,"dark")
         print("Folder boundaries, one-time import and changed files OK")
@@ -93,7 +97,7 @@ final class Diagnostics {
         guard let url = Bundle.main.url(forResource:"SelfCheck",withExtension:"js"),
               let code = try? String(contentsOf:url,encoding:.utf8) else { done(false,"Missing self-check"); return }
         let fixture = ProcessInfo.processInfo.environment["HEZHANG_TEST_ARCHIVE"] ?? ""
-        view.callAsyncJavaScript(code,arguments:["testArchive":fixture],in:nil,in:.page) { [self] value in
+        view.callAsyncJavaScript(code,arguments:["testArchive":fixture, "testPDF":mockPDF],in:nil,in:.page) { [self] value in
             do {
                 let status = try value.get() as? String ?? "unknown WebKit response"
                 guard status == "ok" else { done(false,status);return }
@@ -112,6 +116,7 @@ final class Diagnostics {
                 let current = try reopened.read()
                 let prior = try reopened.read(older:true)
                 try self.check(current.contains("云间咖啡") && prior.contains("合账本自检咖啡") && !prior.contains("云间咖啡"),"native relaunch")
+                if !self.mockPDF.isEmpty { print("CMB PDF file and inbox OK") }
                 if !fixture.isEmpty { print("Portable encrypted backup preview and cancellation OK") }
                 done(true,"WKWebView, menu, demo isolation, import, export, previous version, backup and relaunch")
             } catch {
