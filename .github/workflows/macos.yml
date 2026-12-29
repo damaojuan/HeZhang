@@ -38,7 +38,8 @@ jobs:
           node --test --test-reporter=dot tests/*.test.js
           node tools/volume.mjs
       - name: Build, verify universal binary and run offline self-checks
-        run: bash macos/build.sh --check
+        # Validate the mounted image before any draft exists. No artifact is uploaded.
+        run: bash macos/build.sh ${{ matrix.arch == 'arm64' && '--package' || '--check' }}
   attach:
     if: ${{ inputs.draft_id != '' && github.actor == github.repository_owner && github.ref == 'refs/heads/main' }}
     needs: verify

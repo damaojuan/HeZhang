@@ -62,6 +62,22 @@ try{
   await until('previous',()=>idle()&&button('commitRestore'));
   requireState('restore confirmation',one('#dialog').innerText.includes('1 条'));
   click('close');
+  if(typeof testArchive==='string'&&testArchive){
+    // The same backup writer used on Windows produced this synthetic file.
+    const {contents,password}=JSON.parse(testArchive);
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([contents],'模拟备份.hzbook'));
+    const file=one('#backupFile');
+    file.files=transfer.files;
+    file.dispatchEvent(new Event('change',{bubbles:true}));
+    const restore=one('#backupForm');
+    restore.elements.pass.value=password;
+    restore.requestSubmit();
+    await until('portable restore',()=>idle()&&button('commitRestore'));
+    requireState('portable data',one('#dialog').innerText.includes('2030-01-03'));
+    click('close');
+    requireState('cancel restore',one('.dataStats b')?.textContent==='2');
+  }
   click('theme');
   await until('light theme',()=>document.documentElement.dataset.theme==='light');
   await new Promise(r=>setTimeout(r,240));

@@ -35,8 +35,8 @@ extension LedgerApplication {
         route(ledger,"导入账单…","o","import")
         ledger.addItem(.separator())
         for (index,pair) in [("月度总览","home"),("收支明细","list"),("对账中心","review"),
-                             ("支付方式","accounts"),("导入账单","import")].enumerated() {
-            if pair.1 != "import" { route(ledger,pair.0,String(index+1),pair.1) }
+                             ("支付方式","accounts")].enumerated() {
+            route(ledger,pair.0,String(index+1),pair.1)
         }
         let edit = section("编辑")
         native(edit,"撤销","undo:","z")

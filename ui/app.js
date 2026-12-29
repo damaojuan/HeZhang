@@ -72,7 +72,7 @@ function switchMonth(month){
 function render(top=false) {
   const previous=document.querySelector('main')?.scrollTop||0, before=snapshot();
   if(m.failure){
-    $('app').innerHTML=`<section class="fault card">${blank('ShieldAlert','未能读取本机账本',h(m.failure)+'<br>当前文件会保留，请检查原'+platformUser+'，或选择下方的恢复方式。',`<div class="actions">${btn('previous','读取上一版','RotateCcw')}${btn('restore','从备份恢复','ArchiveRestore','btn primary')}</div>`)}</section>`;
+    $('app').innerHTML=`<section class="fault card">${blank('ShieldAlert','未能读取本机账本',h(m.failure)+'<br>当前文件会保留。请检查原来的 '+platformUser+'，或选择下方的恢复方式。',`<div class="actions">${btn('previous','读取上一版','RotateCcw')}${btn('restore','从备份恢复','ArchiveRestore','btn primary')}</div>`)}</section>`;
     return;
   }
   $('app').innerHTML=shell(m,views[m.page](m));
@@ -566,6 +566,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('paste',e=>{
   if(!desktop||m.demo||m.page!=='import'||m.preview||m.scan||busy||dialog.open||m.failure)return;
+  if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(![...(e.clipboardData?.items||[])].some(i=>i.type.startsWith('image/')))return;
   e.preventDefault();beginPicture('pasteImage').catch(fail);
 });

@@ -92,7 +92,8 @@ final class Diagnostics {
     func interface(_ view: WKWebView, done: @escaping (Bool,String)->Void) {
         guard let url = Bundle.main.url(forResource:"SelfCheck",withExtension:"js"),
               let code = try? String(contentsOf:url,encoding:.utf8) else { done(false,"Missing self-check"); return }
-        view.callAsyncJavaScript(code,arguments:[:],in:nil,in:.page) { [self] value in
+        let fixture = ProcessInfo.processInfo.environment["HEZHANG_TEST_ARCHIVE"] ?? ""
+        view.callAsyncJavaScript(code,arguments:["testArchive":fixture],in:nil,in:.page) { [self] value in
             do {
                 let status = try value.get() as? String ?? "unknown WebKit response"
                 guard status == "ok" else { done(false,status);return }
@@ -111,6 +112,7 @@ final class Diagnostics {
                 let current = try reopened.read()
                 let prior = try reopened.read(older:true)
                 try self.check(current.contains("云间咖啡") && prior.contains("合账本自检咖啡") && !prior.contains("云间咖啡"),"native relaunch")
+                if !fixture.isEmpty { print("Portable encrypted backup preview and cancellation OK") }
                 done(true,"WKWebView, menu, demo isolation, import, export, previous version, backup and relaunch")
             } catch {
                 done(false,(error as? LedgerError)?.message ?? "WKWebView self-check failed: "+error.localizedDescription)

@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip"><strong>下载 Windows 版</strong></a> · <a href="#开始使用">开始使用</a> · <a href="#一顿火锅的账">合账示例</a> · <a href="#导入自己的账单">账单格式</a> · <a href="docs/guide.md">手册</a>
-  <br><sub>Windows 10 / 11　·　账本保存在本机　·　无需登录</sub>
+  <a href="https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip"><strong>下载 Windows 版</strong></a> · <a href="macos/README.md"><strong>Mac 版指南</strong></a> · <a href="#开始使用">开始使用</a> · <a href="#一顿火锅的账">合账示例</a> · <a href="#导入自己的账单">账单格式</a> · <a href="docs/guide.md">手册</a>
+  <br><sub>Windows 10 / 11　·　macOS 14+（测试中）　·　账本保存在本机　·　无需登录</sub>
 </p>
 
 <p align="center">
@@ -46,7 +46,11 @@
 
 ## 开始使用
 
-**Windows 10 / 11 · 64 位**　导入从各平台导出的账单，文件在本机处理。合账本不需要你的支付平台或银行密码。
+导入各平台导出的账单，文件在本机处理。合账本不需要你的支付平台或银行密码。
+
+**Mac · macOS 14 或更新版本**　Apple 芯片和 Intel 共用同一个应用。查看 [Mac 安装、构建与迁移说明](macos/README.md)。测试版使用临时签名，尚未通过 Apple 公证。下载以[正式发布页的附件](https://github.com/damaojuan/HeZhang/releases/latest)为准。
+
+**Windows 10 / 11 · 64 位**
 
 1. [**下载最新版空白包**](https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip)　文件名为 `HeZhang-Windows-x64.zip`，可在[版本说明](https://github.com/damaojuan/HeZhang/releases/latest)查看更新内容和校验值。
 2. 右键选择「全部解压」，放到自己能写入的新文件夹。双击里面的 `合账本.exe`，旁边的 `快速上手.html` 有离线图解。
@@ -55,7 +59,7 @@
 **已有账本？** 先在旧版「数据与备份」里创建加密备份，并妥善保存口令。将新版解压到新文件夹，在空账本中恢复备份。核对数据后再处理旧目录。
 
 <details>
-<summary><strong>从源码构建</strong></summary>
+<summary><strong>从源码构建 Windows 版</strong></summary>
 
 需要 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 运行时。先关闭这个目录下的合账本，在项目根目录打开 PowerShell。
 
@@ -81,7 +85,7 @@
 | --- | --- |
 | 微信支付、支付宝 | 用于个人对账的 XLSX、CSV 或包含这些文件的 ZIP |
 | 储蓄卡、信用卡 | CSV、XLSX、分隔文本，或列清楚、可复制文字的人民币交易明细 PDF |
-| 微信账单画面 | 选择或粘贴截图，逐笔核对后录入。需要 Windows 简体中文文字识别功能 |
+| 微信账单画面 | 选择或粘贴截图，逐笔核对后录入。Windows 使用简体中文文字识别，Mac 使用系统 Vision |
 
 信用卡请导出逐笔消费明细。扫描件、只有应还总额的账单和部分 PDF 排版无法识别，请改用表格或[空白模板](templates/银行卡流水模板.xlsx)。
 
@@ -91,7 +95,7 @@
 
 ## 数据与备份
 
-账本保存在应用目录，由当前 Windows 用户保护。**换电脑或重装系统前**，请在「数据与备份」中创建加密备份，另存一份并记住口令。恢复备份会替换目标账本。
+Windows 的账本保存在应用目录，由当前 Windows 用户保护。Mac 的账本保存在 `~/Library/Application Support/HeZhang`，加密密钥保存在登录钥匙串中。**换电脑或重装系统前**，请在「数据与备份」中创建加密备份，另存一份并记住口令。两端都能恢复 `.hzbook` 备份，恢复会替换目标账本。
 
 原始账单和导出的 CSV 可能包含明文个人信息。分享应用时请转发[发布页链接](https://github.com/damaojuan/HeZhang/releases/latest)，保留自己用过的目录。
 
@@ -106,15 +110,17 @@
 | `incoming/` | 自行放入的原始账单 |
 | `backups/` | 独立口令加密的备份 |
 | `exports/` | 明文 CSV 明细 |
-| `outputs/` | 可编辑的模板副本 |
-| `.webview/` 和 `work/` | 运行缓存、构建和测试临时文件 |
+| Windows 的 `outputs/` 或 Mac 的 `templates/` | 可编辑的模板副本 |
+| Windows 的 `.webview/` 和源码目录下的 `work/` | 运行缓存、构建和测试临时文件 |
 
-这些目录默认由 Git 忽略。详情见 [隐私和维护](docs/guide.md#隐私和维护)。
+个人账本和运行缓存不会随源码分发。详情见 [隐私和维护](docs/guide.md#隐私和维护)。
 
 </details>
 
 <details>
 <summary><strong>开发、测试与空白包构建</strong></summary>
+
+Mac 版见 [原生自检与打包](macos/README.md#从源码构建)。下方示例用于 Windows。
 
 单元测试使用 Node.js 22 或更高版本。界面测试另需本机 Edge、Playwright 和 JSZip，生成的截图放在 `work/screenshots/`。
 
@@ -136,6 +142,7 @@ $check.ExitCode
 
 桌面自检使用模拟数据，退出码 0 表示通过。打包只使用当前 Git 提交，未提交的修改不会进入压缩包。
 
+- [macos](macos) 包含 AppKit 窗口、WKWebView、钥匙串、Vision 截图识别与磁盘映像构建脚本。
 - [native](native) 包含 WinForms 宿主、本机存储、截图识别与构建脚本。
 - [ui](ui) 包含原生 JavaScript 界面、账单解析、匹配和统计。
 - [tests](tests) 和 [tools](tools) 包含模拟测试、界面检查及打包脚本。

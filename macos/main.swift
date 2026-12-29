@@ -30,7 +30,7 @@ final class LedgerApplication: NSObject, NSApplicationDelegate, WKUIDelegate, WK
             }
             let bridge = LedgerBridge(files:files,keys:keys,home:home,checking:checking)
             self.bridge = bridge
-            if !checking { makeMenu() }
+            makeMenu()
             let config = WKWebViewConfiguration()
             config.websiteDataStore = .nonPersistent()
             config.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -76,6 +76,7 @@ final class LedgerApplication: NSObject, NSApplicationDelegate, WKUIDelegate, WK
                 }
             } else {
                 win.makeKeyAndOrderFront(nil)
+                win.makeFirstResponder(view)
                 NSApp.activate(ignoringOtherApps:true)
             }
             view.loadFileURL(home,allowingReadAccessTo:uiRoot)
@@ -110,9 +111,12 @@ final class LedgerApplication: NSObject, NSApplicationDelegate, WKUIDelegate, WK
         guard !shuttingDown else { return }
         shuttingDown = true
         status = ok ? 0 : 1
+        // An accessory self-check can finish before the first user event arrives.
+        // Finish synchronously so no AppKit event is required for CI to exit.
+        test?.finish()
         print("HeZhang Mac check",ok ? "PASS":"FAIL",message)
         fflush(stdout)
-        NSApp.stop(nil)
+        Darwin.exit(status)
     }
     func fail(_ message: String) {
         if checking { finishCheck(false,message);return }
@@ -160,7 +164,7 @@ final class LedgerApplication: NSObject, NSApplicationDelegate, WKUIDelegate, WK
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.title = parameters.allowsMultipleSelection ? "选择账单文件" : "选择加密备份"
-        let types = parameters.allowsMultipleSelection ? ["csv","tsv","txt","xlsx","xls","zip","pdf"] : ["hzbook"]
+        let types = parameters.allowsMultipleSelection ? LocalFiles.types.sorted() : ["hzbook"]
         panel.allowedContentTypes = types.compactMap { UTType(filenameExtension:$0) }
         panel.beginSheetModal(for:window) { completionHandler($0 == .OK ? panel.urls:nil) }
     }
@@ -175,7 +179,4 @@ let delegate = LedgerApplication()
 application.delegate = delegate
 application.setActivationPolicy(delegate.checking ? .accessory:.regular)
 application.run()
-if delegate.checking {
-    delegate.test?.finish()
-    exit(delegate.status)
-}
+if delegate.checking { delegate.finishCheck(false,"Unexpected shutdown") }

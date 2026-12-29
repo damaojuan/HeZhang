@@ -74,13 +74,15 @@ check_app() {
   local extra=()
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then extra=(--keychain); fi
   # A watchdog also covers startup, native APIs and the AppKit event loop.
-  node - "$exe" ${extra[@]+"${extra[@]}"} <<'JS'
-const {spawnSync}=require('node:child_process');
-const task=spawnSync(process.argv[2],['--check',...process.argv.slice(3)],{encoding:'utf8',timeout:125000,killSignal:'SIGKILL'});
+  node --input-type=module - "$exe" ${extra[@]+"${extra[@]}"} <<'JS'
+import {spawnSync} from 'node:child_process';
+import {backupFixture} from './macos/fixture.mjs';
+const env={...process.env, HEZHANG_TEST_ARCHIVE:await backupFixture()};
+const task=spawnSync(process.argv[2],['--check',...process.argv.slice(3)],{env,encoding:'utf8',timeout:125000,killSignal:'SIGKILL'});
 if(task.stdout)process.stdout.write(task.stdout);
 if(task.stderr)process.stderr.write(task.stderr);
 if(task.error)console.error(task.error.message);
-if(task.status!==0||!task.stdout?.includes('HeZhang Mac check PASS'))process.exit(1);
+if(task.status!==0||!task.stdout?.includes('HeZhang Mac check PASS')||!task.stdout?.includes('Portable encrypted backup preview'))process.exit(1);
 JS
 }
 check_app "$app"

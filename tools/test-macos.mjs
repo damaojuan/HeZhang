@@ -5,9 +5,10 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {readFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {emptyLedger,validate} from '../ui/ledger.js';
+import {validate} from '../ui/ledger.js';
 import {reconcile,summarize} from '../ui/match.js';
 import {demoLedger} from '../ui/demo.js';
+import {backupFixture} from '../macos/fixture.mjs';
 import {start as edge} from './test-context.mjs';
 const require=createRequire(import.meta.url);
 const {webkit}=require('playwright');
@@ -66,6 +67,7 @@ try {
   const shot=async name=>page.screenshot({path:path.join(captures,'mac-'+name+'.png'),animations:'disabled'});
   const idle=()=>page.waitForFunction(()=>!document.body.classList.contains('busy'));
   const source=await readFile(path.join(root,'macos/SelfCheck.js'),'utf8');
+  await page.evaluate(value=>{window.testArchive=value;},await backupFixture(storage.encryptCopy));
   const state=await page.evaluate('(async()=>{'+source+'})()');
   if(state!=='ok')console.error((await page.locator('body').innerText()).slice(-530));
   assert.equal(state,'ok');
@@ -93,9 +95,15 @@ try {
   await click('commitRestore');await idle();
   const restored=validate(JSON.parse(await page.evaluate(()=>window.fixture.text)));
   assert.deepEqual(restored,validate(JSON.parse(originalState)));
-  const stats=l=>{const t=summarize(reconcile(l),'');return [t.expense,t.income,t.net,t.raw?.length,reconcile(l).links.length];};
+  const stats=l=>{
+    const t=summarize(reconcile(l),'');
+    assert(t.rows.length>0&&t.links.length>0&&t.paid>0);
+    return [t.paid,t.income,t.net,t.recovered,t.refund,t.rows.length,t.links.length,t.avoided,t.card];
+  };
   assert.deepEqual(stats(restored),stats(original));
   console.log('Two-way encrypted backup transfer verified, wrong password left prior book intact');
+  await page.mouse.move(4,4);
+  await page.waitForFunction(()=>!document.body.innerText.includes("已恢复备份"));
   for(const width of [900,1024,1280,1512]){
     await page.setViewportSize({width,height:width<1000?650:852});
     for(const tab of ['home','list','review','accounts','data','import']){
