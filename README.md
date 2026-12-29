@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="#开始使用"><strong>开始使用</strong></a> · <a href="#一顿火锅的账">合账示例</a> · <a href="#导入自己的账单">账单格式</a> · <a href="docs/guide.md">手册</a>
+  <a href="https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip"><strong>下载 Windows 版</strong></a> · <a href="#开始使用">开始使用</a> · <a href="#一顿火锅的账">合账示例</a> · <a href="#导入自己的账单">账单格式</a> · <a href="docs/guide.md">手册</a>
   <br><sub>Windows 10 / 11　·　账本保存在本机　·　无需登录</sub>
 </p>
 
@@ -44,8 +44,11 @@
 
 **Windows 10 / 11 · 64 位**　导入从各平台导出的账单，文件在本机处理。合账本不需要你的支付平台或银行密码。
 
-- **已有空白版**　全部解压到一个可以写入的新文件夹，双击 `合账本.exe`。下次打开同一个程序，保留旁边的文件夹。
-- **从 GitHub 获取**　下载源码，展开下方「从源码构建」查看步骤。日常记账无需安装 Node.js。
+1. [**下载最新版空白包**](https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-Windows-x64.zip)　文件名为 `HeZhang-Windows-x64.zip`，可在[版本说明](https://github.com/damaojuan/HeZhang/releases/latest)查看更新内容和校验值。
+2. 右键选择「全部解压」，放到自己能写入的新文件夹。双击里面的 `合账本.exe`，旁边的 `快速上手.html` 有离线图解。
+3. 点「先看演示」试试合账。退出演示后，从空白账本开始。下次使用时打开同一个文件夹里的程序。
+
+**已有账本？** 先在旧版「数据与备份」里创建加密备份，并妥善保存口令。将新版解压到新文件夹，在空账本中恢复备份。核对数据后再处理旧目录。
 
 <details>
 <summary><strong>从源码构建</strong></summary>
@@ -86,7 +89,9 @@
 
 账本保存在应用目录，由当前 Windows 用户保护。**换电脑或重装系统前**，请在「数据与备份」中创建加密备份，另存一份并记住口令。恢复备份会替换目标账本。
 
-原始账单和导出的 CSV 可能包含明文个人信息。分享应用时请使用全新的空白包，保留自己用过的目录。
+原始账单和导出的 CSV 可能包含明文个人信息。分享应用时请转发[发布页链接](https://github.com/damaojuan/HeZhang/releases/latest)，保留自己用过的目录。
+
+在公开的 [Issues](https://github.com/damaojuan/HeZhang/issues) 反馈问题时，请用演示账本或虚构样例复现。请勿上传个人账单、账本备份、真实订单号或带有个人信息的截图。
 
 <details>
 <summary><strong>查看本地文件位置</strong></summary>
