@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  如果你喜欢合账本，或觉得它对你有帮助，欢迎在右上角点个 <a href="https://github.com/damaojuan/HeZhang#start-of-content"><strong>⭐ Star</strong></a>！
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-night.webp">
     <img src="docs/media/overview-day.webp" width="100%" alt="合账本总览。上方显示个人净支出、收入和结余，下方是支出趋势、分类、用卡排行和最近收支。">
