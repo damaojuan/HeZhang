@@ -38,10 +38,6 @@ final class LedgerBridge: NSObject, WKScriptMessageHandlerWithReply {
         case "csv","backup": return try files.export(body,csv:op == "csv")
         case "location": return files.root.path
         case "appearance": try files.appearance(body); return true
-        case "syntheticTest" where checking:
-            print("Self-check PDF reader:",body.prefix(390))
-            return true
-        case "pdfText": return try StatementPDF.extract(body)
         case "inbox": return try files.list()
         case "inboxRead": return try files.readTicket(body)
         default: throw LedgerError("不支持的操作。")
@@ -70,7 +66,16 @@ final class LedgerBridge: NSObject, WKScriptMessageHandlerWithReply {
             }
             replyHandler(result,nil)
         }
-        if op == "folder" {
+        if op == "copyInbox" {
+            do {
+                guard !checking else { throw LedgerError("自检不使用系统剪贴板。") }
+                let path = try files.folder("incoming").path
+                let board = NSPasteboard.general
+                board.clearContents()
+                guard board.setString(path,forType:.string) else { throw LedgerError("路径未能复制，请点「在访达中打开」。") }
+                finish(true,nil,nil)
+            } catch { finish(nil,error,nil) }
+        } else if op == "folder" {
             do {
                 guard !checking, NSWorkspace.shared.open(try files.folder(body)) else { throw LedgerError("无法在访达中打开文件夹。") }
                 finish(true,nil,nil)

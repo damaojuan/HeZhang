@@ -13,7 +13,7 @@ import {isBank,saveCard,changeCard,bindBatch} from './accounts.js';
 import {assignReturn,removeReturn} from './reimburse.js';
 import {showCheckout,confirmedCheckout} from './combined-view.js';
 import {drawReturnOptions,selectReturn,returnForm,updateReturnEffect} from './repay-view.js';
-import {displayFolder,locationPath,listInbox,loadInboxFile,takePicture} from './storage.js';
+import {displayFolder,locationPath,listInbox,loadInboxFile,takePicture,copyInboxPath} from './storage.js';
 import {openInbox,selectedFiles,inboxSelection,zoomPicture,updateDraft,readDraft} from './intake.js';
 import {pictureDraft,pictureFile,blankPictureRow} from './screen.js';
 import {openZip} from './archives.js';
@@ -350,6 +350,9 @@ async function command(action,a) {
       break;
     case 'goImport':navigate('import');break;
     case 'folder':if(desktop&&!m.demo)await displayFolder(value);break;
+    case 'copyInbox':
+      if(mac&&!m.demo&&!m.failure&&await copyInboxPath())notify('已复制收件夹路径，在访达按 ⇧⌘G 后粘贴');
+      break;
     case 'inbox':case 'refreshInbox':{
       if(!desktop||m.demo||m.failure||m.page!=='import'||m.preview||m.scan)break;
       lock(true,'正在列出收件夹里的账单…');
@@ -359,7 +362,7 @@ async function command(action,a) {
     case 'readInbox':{
       if(!desktop||m.demo||m.failure)break;
       const files=selectedFiles();if(!files.length)break;
-      dismiss();await readFiles(files,'');break;
+      dismiss();await readFiles(files,mac?m.sourceMode:'');break;
     }
     case 'capture':case 'pasteImage':await beginPicture(action);break;
     case 'zoomPicture':if(m.scan)zoomPicture(m.scan);break;
@@ -592,6 +595,9 @@ if(mac)globalThis.hezhangMenu=key=>{
       $('query')?.focus();$('query')?.select();break;
     case 'home':case 'list':case 'review':case 'accounts':case 'import':case 'data':
       command('nav',{to:key}).catch(fail);break;
+    case 'inboxFolder':
+      if(m.demo)return false;
+      displayFolder('incoming').catch(fail);break;
     case 'privacy':command('privacy',{}).catch(fail);break;
     default:return false;
   }

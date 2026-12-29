@@ -3,6 +3,23 @@
 function add(o,k,value){
   if(typeof o[k]!=='function')Object.defineProperty(o,k,{value,configurable:true,writable:true});
 }
+// Some WKWebView builds implement ReadableStream.getReader(), but not
+// asynchronous iteration. PDF.js reads page text with 'for await ... of'.
+// Only fill in the missing API inside the application's nonpersistent page.
+add(ReadableStream.prototype,Symbol.asyncIterator,async function*(){
+  const reader=this.getReader();
+  let finished=false;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done){finished=true;return;}
+      yield value;
+    }
+  }finally{
+    if(!finished)await reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
+});
 add(Promise,'withResolvers',function(){
   let resolve,reject;
   const promise=new this((yes,no)=>{resolve=yes;reject=no;});

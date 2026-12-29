@@ -36,6 +36,7 @@ try{
   requireState('menu search',window.hezhangMenu('find')&&one('#query'));
   requireState('menu import',window.hezhangMenu('import'));
   requireState('native shortcut',one('.captureWay')?.innerText.includes('⌘'));
+  requireState('inbox path',one('.macInboxPath')?.textContent==='~/Library/Application Support/HeZhang/incoming'&&button('copyInbox'));
   const inboxFile=async extension=>{
     click('inbox');
     await until('inbox',()=>idle()&&one('.pickFile'));
@@ -47,11 +48,7 @@ try{
     click('readInbox');
   };
   if(typeof testPDF==='string'&&testPDF){
-    globalThis.__hzReaderTest=e=>{
-      const msg=(e?.name+' '+e?.message).replace(/[^ a-zA-Z0-9_().:!?'=-]/g,' ').slice(0,216);
-      const trace=String(e?.stack||'').split('\n').slice(0,3).map(s=>s.replace(/@.*ledger\.js/,'@js')).join(' ').slice(0,170);
-      window.webkit.messageHandlers.hezhang.postMessage({op:'syntheticTest',id:99810,rev:0,body:msg+' '+trace}).catch(()=>{});
-    };
+    requireState('stream iterator',typeof ReadableStream.prototype[Symbol.asyncIterator]==='function');
     const previewPdf=async route=>{
       await until('PDF preview '+route,()=>idle()&&one('.previewTop'));
       const error=one('.fileError p')?.textContent;
@@ -71,7 +68,6 @@ try{
     await previewPdf('selected');
     await inboxFile('.pdf');
     await previewPdf('inbox');
-    delete globalThis.__hzReaderTest;
   }
   await inboxFile('.csv');
   await until('CSV preview',()=>idle()&&button('commitImport'));
@@ -110,6 +106,23 @@ try{
     requireState('portable data',one('#dialog').innerText.includes('2030-01-03'));
     click('close');
     requireState('cancel restore',one('.dataStats b')?.textContent==='2');
+  }
+  if(typeof testPDF==='string'&&testPDF){
+    requireState('import after backup',window.hezhangMenu('import'));
+    await inboxFile('.pdf');
+    await until('PDF confirmation',()=>idle()&&button('commitImport'));
+    if(one('#acceptWarnings'))one('#acceptWarnings').click();
+    click('commitImport');
+    await until('PDF commit',()=>idle()&&one('main[data-view=home]'));
+    window.hezhangMenu('data');
+    requireState('PDF saved once',one('.dataStats b')?.textContent==='5');
+    window.hezhangMenu('import');
+    await inboxFile('.pdf');
+    await until('repeat PDF',()=>idle()&&one('.previewTop'));
+    requireState('PDF duplicate prevention',one('.previewNums b')?.textContent==='0'&&
+      document.querySelectorAll('.previewNums b')[1]?.textContent==='3'&&!one('.fileError'));
+    click('cancelImport');
+    window.hezhangMenu('data');
   }
   click('theme');
   await until('light theme',()=>document.documentElement.dataset.theme==='light');

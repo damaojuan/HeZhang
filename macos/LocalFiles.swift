@@ -142,6 +142,9 @@ final class LocalFiles {
     func folder(_ key: String) throws -> URL {
         try Disk.requireDirectory(root)
         guard let dir = dirs[key] else { throw LedgerError("找不到指定的账本目录。") }
+        // A user can move the inbox to the Trash while the app is open.
+        // Restore only an absent folder. Never follow or replace a link.
+        if key == "incoming", try Disk.info(dir) == nil { try Disk.makeDirectory(dir) }
         try Disk.requireDirectory(dir)
         return dir
     }

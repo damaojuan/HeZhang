@@ -53,13 +53,13 @@ cp ui/vendor/pdf/standard_fonts/LICENSE_* "$payload/licenses/"
 xcrun swift macos/Icon.swift "$job/HeZhang.iconset"
 iconutil -c icns "$job/HeZhang.iconset" -o "$payload/HeZhang.icns"
 
-sources=(macos/{main,Menu,LocalFiles,Vault,Recognition,StatementPDF,Bridge,Diagnostics}.swift)
+sources=(macos/{main,Menu,LocalFiles,Vault,Recognition,Bridge,Diagnostics}.swift)
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 for arch in arm64 x86_64; do
   echo "Building $arch desktop client"
   xcrun swiftc -swift-version 5 -sdk "$sdk" -target "$arch-apple-macosx14.0" \
     -O -whole-module-optimization -module-name HeZhang -framework AppKit -framework WebKit \
-    -framework Security -framework CryptoKit -framework PDFKit -framework Vision -framework ImageIO -framework UniformTypeIdentifiers \
+    -framework Security -framework CryptoKit -framework Vision -framework ImageIO -framework UniformTypeIdentifiers \
     "${sources[@]}" -o "$job/$arch"
 done
 xcrun lipo -create "$job/arm64" "$job/x86_64" -output "$product"

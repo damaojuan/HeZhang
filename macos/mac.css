@@ -14,6 +14,14 @@ select{font-family:inherit}
 dialog::backdrop{-webkit-backdrop-filter:blur(3px)}
 kbd{font-family:-apple-system,BlinkMacSystemFont,sans-serif}
 .secure small{letter-spacing:0}
+.way .wayHeading{width:100%;flex-wrap:wrap}
+.way .copyInbox{margin-left:auto;font-size:12px}
+.way .copyInbox svg{width:14px;height:14px}
+.way code.macInboxPath{
+  display:block;max-width:100%;padding:5px 8px;overflow-wrap:anywhere;
+  font:12px/1.4 ui-monospace,"SF Mono",Menlo,monospace;-webkit-user-select:all
+}
+.way code.macInboxPath+p{margin:0;line-height:1.5}
 .numeric,.amount,.previewNums b,.dataStats b{font-feature-settings:"tnum" 1}
 :focus-visible{outline-offset:2px}
 @media (prefers-reduced-motion: reduce){

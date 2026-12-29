@@ -42,6 +42,7 @@ export const writeTheme=theme=>request('appearance',theme);
 export const displayFolder=key=>request('folder',key);
 export const locationPath=()=>request('location');
 export const listInbox=()=>request('inbox');
+export const copyInboxPath=()=>request('copyInbox');
 export const takePicture=method=>request(method==='capture'?'capture':'pasteImage');
 export async function loadInboxFile(file){
   const text=await request('inboxRead',file.ticket);
@@ -65,9 +66,6 @@ const b64=bytes=>{
   for(let offset=0;offset<bytes.length;offset+=0x6000) out+=String.fromCharCode(...bytes.subarray(offset,offset+0x6000));
   return btoa(out);
 };
-// This operation accepts only the bytes selected for this import. No path or
-// document password is kept in the ledger.
-export const readMacPdf=(bytes,password)=>request('pdfText',JSON.stringify({data:b64(bytes),password}));
 const un64=s=>{
   const bin=atob(s),bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);

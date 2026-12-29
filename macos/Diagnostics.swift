@@ -46,6 +46,13 @@ final class Diagnostics {
         try check(try FileManager.default.contentsOfDirectory(atPath:sample.data.path).contains(where:{$0.hasPrefix("unreadable-")}),"preserved damaged file")
         print("Protected save, reopen, revision control and recovery OK")
         let inbox = try sample.folder("incoming")
+        try FileManager.default.removeItem(at:inbox)
+        try check(try sample.folder("incoming") == inbox,"restore missing inbox")
+        try FileManager.default.removeItem(at:inbox)
+        try FileManager.default.createSymbolicLink(at:inbox,withDestinationURL:sample.data)
+        try rejects("linked inbox") { _ = try sample.folder("incoming") }
+        try FileManager.default.removeItem(at:inbox)
+        _ = try sample.folder("incoming")
         try rejects("non-allowlisted directory") { _ = try sample.folder("../") }
         let fixture = "交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号\n2026-12-10 11:07:23,商户消费,云间咖啡,咖啡,支出,23.45,零钱,支付成功,fixtureMac1"
         let bytes = Data(("\u{feff}"+fixture).utf8)
@@ -102,7 +109,7 @@ final class Diagnostics {
                 let status = try value.get() as? String ?? "unknown WebKit response"
                 guard status == "ok" else { done(false,status);return }
                 guard let bridge = (NSApp.delegate as? LedgerApplication)?.bridge else { done(false,"Bridge unavailable");return }
-                try self.check(bridge.operations == 0 && bridge.lastRevision == 2,"save count")
+                try self.check(bridge.operations == 0 && bridge.lastRevision == (self.mockPDF.isEmpty ? 2 : 3),"save count")
                 let files = bridge.files
                 try self.check(!files.dark,"persistent theme")
                 let backup = try FileManager.default.contentsOfDirectory(at:files.folder("backups"),includingPropertiesForKeys:nil)
@@ -115,8 +122,12 @@ final class Diagnostics {
                 let reopened = Vault(files,keys:self.keys)
                 let current = try reopened.read()
                 let prior = try reopened.read(older:true)
-                try self.check(current.contains("云间咖啡") && prior.contains("合账本自检咖啡") && !prior.contains("云间咖啡"),"native relaunch")
-                if !self.mockPDF.isEmpty { print("CMB PDF file and inbox OK") }
+                try self.check(current.contains("云间咖啡") && prior.contains("合账本自检咖啡"),"native relaunch")
+                if !self.mockPDF.isEmpty {
+                    try self.check(prior.contains("云间咖啡") && !prior.contains("2030-02-06") &&
+                           current.contains("2030-02-06") && current.contains("花店"),"PDF and previous revision")
+                    print("CMB PDF file and inbox OK · save, reopen and duplicate prevention OK")
+                } else { try self.check(!prior.contains("云间咖啡"),"first revision") }
                 if !fixture.isEmpty { print("Portable encrypted backup preview and cancellation OK") }
                 done(true,"WKWebView, menu, demo isolation, import, export, previous version, backup and relaunch")
             } catch {

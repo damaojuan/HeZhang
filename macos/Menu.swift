@@ -33,6 +33,7 @@ extension LedgerApplication {
         let ledger = section("账本")
         route(ledger,"记一笔…","n","new")
         route(ledger,"导入账单…","o","import")
+        route(ledger,"在访达中打开账单收件夹","o","inboxFolder",shift:true)
         ledger.addItem(.separator())
         for (index,pair) in [("月度总览","home"),("收支明细","list"),("对账中心","review"),
                              ("支付方式","accounts")].enumerated() {

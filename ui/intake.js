@@ -1,4 +1,4 @@
-import {mac,shortcut} from './platform.js';
+import {mac,shortcut,defaultLocation} from './platform.js';
 import {btn,tool,sourceMark,options,blank,money} from './components.js';
 import {escapeText as h,kinds,showMoney,amount} from './values.js';
 import {icon as i} from './icons.js';
@@ -17,9 +17,11 @@ export function intakePanel(m){
       <div class="actions">${btn('capture',mac?'选择截图':'框选画面','','btn')}${btn('pasteImage','粘贴截图','Copy','link')}</div>
     </section>
     <section class="card way">
-      <div class="wayHeading"><span class="wayIcon folderIcon">${i('Inbox',22)}</span><h2>账单收件夹</h2></div>
-      <p>把账单放进 <code>incoming</code> 文件夹，再勾选要导入的文件。</p>
-      <div class="actions">${btn('inbox','读取收件夹','','btn')}${btn('folder','打开文件夹','FolderOpen','link','data-value="incoming"')}</div>
+      <div class="wayHeading"><span class="wayIcon folderIcon">${i('Inbox',22)}</span><h2>账单收件夹</h2>
+        ${mac?btn('copyInbox','复制路径','Copy','link copyInbox'):''}</div>
+      ${mac?`<code class="macInboxPath">${defaultLocation}/incoming</code>
+      <p>在访达中放入账单，再点「读取收件夹」。</p>`:'<p>把账单放进 <code>incoming</code> 文件夹，再勾选要导入的文件。</p>'}
+      <div class="actions">${btn('inbox','读取收件夹','','btn')}${btn('folder',mac?'在访达中打开':'打开文件夹','FolderOpen','link','data-value="incoming"'+(mac?' title="在访达中打开收件夹 (⇧⌘O)"':''))}</div>
     </section></div>`;
 }
 

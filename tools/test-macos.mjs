@@ -37,6 +37,8 @@ try {
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.type(),m.text().slice(0,140))});
   await page.addInitScript(()=>{
+    // Reproduce WKWebView builds with streams but no async iterator.
+    delete ReadableStream.prototype[Symbol.asyncIterator];
     const db=window.fixture={text:'',old:'',csv:'',backup:'',rev:0,ops:[],capture:0};
     const content=new TextEncoder().encode('\ufeff交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号\n2026-12-10 11:07:23,商户消费,云间咖啡,咖啡,支出,23.45,零钱,支付成功,fixtureMac1');
     const folder='/Users/demo/Library/Application Support/HeZhang';
@@ -56,6 +58,8 @@ try {
         {ticket:'p',name:'招商银行交易流水-自检.pdf',size:atob(window.testPDF).length,modified:'2026-12-15 09:00:01'}]};
       else if(op==='inboxRead'&&body==='p')value=window.testPDF;
       else if(op==='inboxRead'&&body==='t')value=btoa(String.fromCharCode(...content));
+      else if(op==='folder'&&body==='incoming')db.reveals=(db.reveals||0)+1;
+      else if(op==='copyInbox')db.copied=true;
       else if(op==='appearance')db.theme=body;
       else if(op==='capture'||op==='pasteImage'){db.capture++;value=null}
       else throw Error('Unexpected operation '+op);
@@ -64,6 +68,16 @@ try {
   });
   await page.goto(pathToFileURL(path.join(bundle,'index.html')).href);
   await page.waitForSelector('html[data-ready=desktop]');
+  assert.deepEqual(await page.evaluate(async()=>{
+    const full=new ReadableStream({start(c){c.enqueue('a');c.enqueue('b');c.close();}});
+    let text='',cancelled=false,failed=false;
+    for await (const part of full)text+=part;
+    const stopped=new ReadableStream({start(c){c.enqueue('first');},cancel(){cancelled=true;}});
+    for await(const part of stopped){if(part)break;}
+    const problem=new ReadableStream({start(c){c.error(Error('synthetic'));}});
+    try{for await (const part of problem)text+=part;}catch(e){failed=e.message==='synthetic';}
+    return [text,cancelled,failed,full.locked,stopped.locked,problem.locked];
+  }),['ab',true,true,false,false,false]);
   const menu=k=>page.evaluate(k=>window.hezhangMenu(k),k);
   const click=action=>page.locator('[data-action="'+action+'"]').first().click();
   const shot=async name=>page.screenshot({path:path.join(captures,'mac-'+name+'.png'),animations:'disabled'});
@@ -75,9 +89,12 @@ try {
   if(state!=='ok')console.error((await page.locator('body').innerText()).slice(-530));
   assert.equal(state,'ok');
   const result=await page.evaluate(()=>window.fixture);
-  assert.equal(result.rev,2);assert.equal(result.theme,'light');
+  assert.equal(result.rev,3);assert.equal(result.theme,'light');
+  const bankRows=JSON.parse(result.text).batches.find(b=>b.source==='cmb')?.rows;
+  assert.deepEqual(bankRows.map(r=>[r.day,r.flow,r.cents,r.balance]),[
+    ['2030-02-04','out',2638,10000],['2030-02-05','in',2000,12000],['2030-02-06','in',1238,13238]]);
   assert.match(result.csv,/云间咖啡/);assert.doesNotMatch(result.backup,/云间咖啡/);
-  console.log('Native diagnostic scenario executed with a synthetic WebKit bridge');
+  console.log('Native diagnostic flow and two-page CMB PDF via file picker and inbox passed in WebKit');
   const password=crypto.randomUUID();
   await click('backup');
   await page.locator('#backupForm [name=pass]').fill(password);
@@ -92,7 +109,7 @@ try {
   await page.locator('#backupForm [name=pass]').fill(password+'-bad');
   await page.locator('[form=backupForm]').click();await idle();
   assert.match(await page.locator('#dialogError').innerText(),/口令/);
-  assert.equal(await page.evaluate(()=>window.fixture.rev),2);
+  assert.equal(await page.evaluate(()=>window.fixture.rev),3);
   await page.locator('#backupForm [name=pass]').fill(password);
   await page.locator('[form=backupForm]').click();await idle();
   await click('commitRestore');await idle();
@@ -115,9 +132,17 @@ try {
       assert.deepEqual(out,[],width+' '+tab+': '+out.join());
       const main=await page.locator('body').innerText();
       assert.doesNotMatch(main,/Windows 账户|合账本\.exe|Ctrl|原 Windows 用户/);
+      if(tab==='import'){
+        assert.equal(await page.locator('.macInboxPath').innerText(),'~/Library/Application Support/HeZhang/incoming');
+        assert.equal(await page.locator('.macInboxPath').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+      }
       if(width===1280&&['home','accounts','data','import'].includes(tab))await shot(tab);
     }
   }
+  assert(await menu('inboxFolder'));
+  await click('copyInbox');
+  await page.locator('[data-action=folder][data-value=incoming]').click();
+  assert.deepEqual(await page.evaluate(()=>[window.fixture.reveals,window.fixture.copied]),[2,true]);
   await page.keyboard.press('Meta+v');await idle();
   assert.equal(await page.evaluate(()=>window.fixture.capture),1);
   await page.locator('#incoming').setInputFiles({name:'测试.pdf',mimeType:'application/pdf',buffer:await pdf()});
@@ -138,7 +163,7 @@ try {
   await idle();await page.waitForSelector('.previewTop');
   assert.match(await inspect(),/2\s*新增流水/);
   assert.equal(await page.locator('.fileError').count(),0);
-  assert.equal(await page.evaluate(()=>window.fixture.rev),3);
+  assert.equal(await page.evaluate(()=>window.fixture.rev),4);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   console.log('24 layouts, menu and ⌘V, 3 platforms, PDF + ZIP + CSV + XLSX; zero external requests.');
 }finally{await browser.close()}
