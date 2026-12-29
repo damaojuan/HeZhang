@@ -64,7 +64,7 @@ for arch in arm64 x86_64; do
 done
 xcrun lipo -create "$job/arm64" "$job/x86_64" -output "$product"
 chmod 755 "$product"
-xcrun lipo -verify_arch arm64 x86_64 "$product"
+xcrun lipo "$product" -verify_arch arm64 x86_64
 xcrun lipo -info "$product"
 codesign --force --sign - --timestamp=none --options runtime "$app"
 codesign --verify --strict --verbose=2 "$app"
@@ -100,7 +100,7 @@ hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$job
 trap 'hdiutil detach -quiet "$mount" || true' EXIT
 test -L "$mount/Applications"
 codesign --verify --strict --verbose=2 "$mount/合账本.app"
-xcrun lipo -verify_arch arm64 x86_64 "$mount/合账本.app/Contents/MacOS/HeZhang"
+xcrun lipo "$mount/合账本.app/Contents/MacOS/HeZhang" -verify_arch arm64 x86_64
 check_app "$mount/合账本.app"
 hdiutil detach -quiet "$mount"
 trap - EXIT
