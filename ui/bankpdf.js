@@ -1,6 +1,8 @@
 import {readBank,readTail,readType,CMB} from './accounts.js';
 import {parseTable,detectHeader} from './parse.js';
 import {norm,clean} from './values.js';
+import {mac} from './platform.js';
+import {readMacPdf} from './storage.js';
 
 const firstDate=/^(\d{4}[-./年]\d{1,2}[-./月]\d{1,2}日?|\d{8})/;
 const record=/^(\d{4}[-./年]\d{1,2}[-./月]\d{1,2}日?|\d{8})(\d{1,2}:\d{2}(?::\d{2})?)?(CNY|RMB|人民币(?:元)?|¥)?([+−–-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})([+−–-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})(.*)$/i;
@@ -213,7 +215,7 @@ export function parsePdfPages(pages,{name=''}={}) {
   return parsed;
 }
 
-export async function readBankPdf(data,askPassword,options={}) {
+async function pdfJsPages(data,askPassword) {
   const pdf=await import('./vendor/pdf/pdf.js');
   pdf.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf/pdf.worker.js',import.meta.url).href;
   const task=pdf.getDocument({
@@ -225,13 +227,12 @@ export async function readBankPdf(data,askPassword,options={}) {
     // reader. Windows uses its regular WebView2 virtual origin and real worker.
     ...(globalThis.hezhangPdfData?{useWorkerFetch:false,BinaryDataFactory:globalThis.hezhangPdfData}:{useWorkerFetch:true})
   });
-  let canceled=false;
   let failPassword;
   const fail=new Promise((_,reject)=>{failPassword=reject;});
   task.onPassword=async (send,reason)=>{
     const pass=await askPassword?.(reason===pdf.PasswordResponses.INCORRECT_PASSWORD);
     if(pass) send(pass);
-    else {canceled=true;failPassword(Error('已取消读取加密 PDF。'));}
+    else failPassword(Error('已取消读取加密 PDF。'));
   };
   try {
     const doc=await Promise.race([task.promise,fail]);
@@ -245,9 +246,50 @@ export async function readBankPdf(data,askPassword,options={}) {
       if(runs>450000) throw Error('PDF 文字量过大，请按月导出。');
       pages.push(text.items);p.cleanup();
     }
-    return parsePdfPages(pages,options);
-  } catch(e) {
-    if(canceled||/[\u4e00-\u9fff]/.test(e.message)) throw e;
-    throw Error('PDF 读取失败，请检查文件是否完整，或换用表格明细。');
+    return pages;
   } finally { await task.destroy().catch(()=>{}); }
+}
+
+// Keep engine errors separate from the financial checks. Never retry a
+// rejected currency, conflicting account, ambiguous column, or a cancellation
+// as a different statement. Both readers go through the same parser.
+const pdfReadError='PDF 读取失败，请检查文件是否完整，或换用表格明细。';
+const cancelPDF='已取消读取加密 PDF。';
+const readable=e=>/[\u4e00-\u9fff]/.test(e?.message||'');
+export async function readBankPdf(data,askPassword,options={}) {
+  let lastPassword='',cancelled=false,pages;
+  const unlock=async bad=>{
+    lastPassword=await askPassword?.(bad)||'';
+    cancelled=!lastPassword;
+    return lastPassword;
+  };
+  try{
+    // PDF.js may transfer and detach its input, so keep a pristine buffer
+    // for the system reader on Mac only.
+    pages=await pdfJsPages(mac?data.slice():data,unlock);
+  } catch(e){
+    globalThis.__hzReaderTest?.(e);
+    if(cancelled)throw Error(cancelPDF);
+    if(readable(e))throw e;
+    if(!mac)throw Error(pdfReadError);
+  }
+  if(pages){
+    try{return parsePdfPages(pages,options);}
+    catch(e){if(!mac||e.message!==pdfProblem)throw e;}
+  }
+  // Use the Mac system text layer only if the first reader could not supply
+  // a usable text layout. No totals or rows from separate readers are mixed.
+  for(;;){
+    const result=await readMacPdf(data,lastPassword);
+    if(result?.locked){
+      if(!await unlock(!!lastPassword))throw Error(cancelPDF);
+      continue;
+    }
+    if(!Array.isArray(result?.pages)||!result.pages.length)
+      throw Error('Mac 未读到 PDF 文字。请用「预览」检查交易日期和金额是否可以选中。');
+    const native=result.pages.map(items=>items.map(([str,x,y,width,height])=>({
+      str,width,height,transform:[1,0,0,1,x,y]
+    })));
+    return parsePdfPages(native,options);
+  }
 }

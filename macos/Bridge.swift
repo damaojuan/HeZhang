@@ -38,6 +38,10 @@ final class LedgerBridge: NSObject, WKScriptMessageHandlerWithReply {
         case "csv","backup": return try files.export(body,csv:op == "csv")
         case "location": return files.root.path
         case "appearance": try files.appearance(body); return true
+        case "syntheticTest" where checking:
+            print("Self-check PDF reader:",body.prefix(390))
+            return true
+        case "pdfText": return try StatementPDF.extract(body)
         case "inbox": return try files.list()
         case "inboxRead": return try files.readTicket(body)
         default: throw LedgerError("不支持的操作。")

@@ -47,6 +47,11 @@ try{
     click('readInbox');
   };
   if(typeof testPDF==='string'&&testPDF){
+    globalThis.__hzReaderTest=e=>{
+      const msg=(e?.name+' '+e?.message).replace(/[^ a-zA-Z0-9_().:!?'=-]/g,' ').slice(0,216);
+      const trace=String(e?.stack||'').split('\n').slice(0,3).map(s=>s.replace(/@.*ledger\.js/,'@js')).join(' ').slice(0,170);
+      window.webkit.messageHandlers.hezhang.postMessage({op:'syntheticTest',id:99810,rev:0,body:msg+' '+trace}).catch(()=>{});
+    };
     const previewPdf=async route=>{
       await until('PDF preview '+route,()=>idle()&&one('.previewTop'));
       const error=one('.fileError p')?.textContent;
@@ -66,6 +71,7 @@ try{
     await previewPdf('selected');
     await inboxFile('.pdf');
     await previewPdf('inbox');
+    delete globalThis.__hzReaderTest;
   }
   await inboxFile('.csv');
   await until('CSV preview',()=>idle()&&button('commitImport'));
