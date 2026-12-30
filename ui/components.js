@@ -87,7 +87,7 @@ export function shell(m,body){
   const activeMonth=['home','list','review'].includes(active);
   const noData=!m.book.raw.length&&active==='home';
   return `<aside>
-    <div class="brand" title="合账本 1.7.0"><img src="mark.svg" alt="" width="35" height="35"><span>合账本</span></div>
+    <div class="brand" title="合账本 1.8.0"><img src="mark.svg" alt="" width="35" height="35"><span>合账本</span></div>
     <nav aria-label="主导航">${nav('home','LayoutDashboard')}${nav('list','Rows3')}${nav('review','GitMerge')}${nav('accounts','WalletCards')}${nav('import','FolderInput')}</nav>
     <div class="navBase">
       ${m.demo?btn('exitDemo',m.desktop?'回到我的账本':'退出演示','ArrowLeft','navItem backDemo','title="退出演示" aria-label="退出演示"'):btn('demo','演示账本','Play','navItem','title="演示账本" aria-label="演示账本"')}

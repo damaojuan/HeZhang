@@ -1,6 +1,7 @@
 import {uuid, mask, norm, dateTime, kinds, categories, sources, parseTime} from './values.js';
 import {isBank,resolveCard,verifyFunding,attachCards,sameCard,isCmbDebit,cardTypes,hintFor} from './accounts.js';
 import {mayPair} from './match.js';
+import {validatePeriods} from './coverage.js';
 import {checkCombined,combinedContains,removeCombined} from './combined.js';
 import {checkAllocations,isAllocated} from './reimburse.js';
 
@@ -73,7 +74,7 @@ export function stageImports(ledger,parsed,decisions={}) {
   }
   const results=[];
   for(const file of parsed) {
-    const taken=new Set(),newRows=[],duplicateRows=[],freshKeys=new Set(),warnings=[...file.warnings];
+    const taken=new Set(),matched=new Map(),newRows=[],duplicateRows=[],freshKeys=new Set(),warnings=[...file.warnings];
     let changed=0;
     for(const r of file.rows) {
       const keys=rowKeys(r,ledger.cards);
@@ -122,7 +123,7 @@ export function stageImports(ledger,parsed,decisions={}) {
       const reliableKey=r.trade||isBank(r)&&r.balance!=null?keys[0]:null;
       if(old){
         if(!explicit && old.status!==r.status) changed++;
-        taken.add(old.id);duplicateRows.push(r);
+        taken.add(old.id);matched.set(r.id,old.id);duplicateRows.push(r);
       } else if(reliableKey&&freshKeys.has(reliableKey)&&r.trade&&r.flow==='out') {
         duplicateRows.push(r);
       } else {
@@ -134,7 +135,7 @@ export function stageImports(ledger,parsed,decisions={}) {
     newRows.forEach(index);
     const batch={id:uuid(),source:file.source,when:new Date().toISOString(),name:mask(file.name)||sources[file.source],
       rows:newRows,skipped:duplicateRows.length,issues:file.issues.slice(0,200),issueCount:file.issues.length,warnings};
-    results.push({batch,file,duplicateRows});
+    results.push({batch,file,duplicateRows,matched});
   }
   const batches=results.map(r=>r.batch).filter(b=>b.rows.length);
   const legacy=Array.from(legacyOverlaps.values());
@@ -168,7 +169,11 @@ export function withoutBatch(ledger,batchId) {
   const keep=pair=>!pair.some(p=>gone.has(p));
   const reimbursements=(ledger.reimbursements||[]).filter(x=>!gone.has(x.expense)&&!gone.has(x.receipt));
   const combined=(ledger.combined||[]).filter(g=>!gone.has(g.bank)&&!g.orders.some(p=>gone.has(p.id)));
-  return {...ledger,combined,batches:ledger.batches.filter(b=>b.id!==batchId),linked:ledger.linked.filter(keep),separate:ledger.separate.filter(keep),edits,reimbursements};
+  const next={...ledger,combined,batches:ledger.batches.filter(b=>b.id!==batchId),linked:ledger.linked.filter(keep),separate:ledger.separate.filter(keep),edits,reimbursements};
+  // If an earlier import supplied duplicate rows, its removal invalidates
+  // the larger statement's original span. Fall back to the surviving rows.
+  if(ledger.statementRanges)next.statementRanges=ledger.statementRanges.filter(p=>!gone.has(p.anchor)&&!p.refs?.some(id=>gone.has(id)));
+  return next;
 }
 export function decide(ledger,walletId,bankId,action) {
   const pair=[walletId,bankId],different=([w,b])=>w!==walletId||b!==bankId;
@@ -231,6 +236,7 @@ export function validate(ledger) {
     ensure(rows.has(id)&&record(e)&&(!e.kind||validKind(e.kind))&&(!e.category||categories.includes(e.category))&&isText(e.note??'')&&typeof e.checked==='boolean');
   }
   verifyFunding(ledger,rows);
+  validatePeriods(ledger,rows);
   const assigned=ledger.linked.length||ledger.combined?.length?
     new Map(attachCards(ledger,Array.from(rows.values())).map(r=>[r.id,r])):rows;
   const occupied=new Set(),pairs=new Set();

@@ -54,6 +54,9 @@ try{
       const error=one('.fileError p')?.textContent;
       requireState('PDF '+route+' '+error,!error);
       const sample=one('.sample')?.textContent||'';
+      const range=one('.rangeFile')?.textContent||'';
+      requireState('PDF period '+route,range.includes('2030-02-01')&&range.includes('2030-02-28')&&range.includes('账单标注'));
+      requireState('PDF continuity '+route,one('.rangePanel')?.textContent.includes('2030-02-01'));
       requireState('PDF counts '+route,one('.previewNums b')?.textContent==='3');
       for(const word of ['26.38','20.00','12.38','2030-02-04','2030-02-06','花店']){
         requireState('PDF fields '+route+' '+word,sample.includes(word));
@@ -72,6 +75,7 @@ try{
   await inboxFile('.csv');
   await until('CSV preview',()=>idle()&&button('commitImport'));
   if(one('#acceptWarnings'))one('#acceptWarnings').click();
+  requireState('CSV coverage',one('.rangePanel')?.textContent.includes('首次导入'));
   requireState('preview guard',!window.hezhangMenu('data'));
   click('commitImport');
   await until('second save',()=>idle()&&one('main[data-view=home]'));
@@ -119,6 +123,8 @@ try{
     window.hezhangMenu('import');
     await inboxFile('.pdf');
     await until('repeat PDF',()=>idle()&&one('.previewTop'));
+    const repeated=one('.rangePanel')?.textContent||'';
+    requireState('PDF overlap',repeated.includes('重叠 28 天')&&repeated.includes('跳过 3 条重复流水'));
     requireState('PDF duplicate prevention',one('.previewNums b')?.textContent==='0'&&
       document.querySelectorAll('.previewNums b')[1]?.textContent==='3'&&!one('.fileError'));
     click('cancelImport');

@@ -65,7 +65,7 @@ export function rules() {
     <p>「银行卡付款」按扣款原额统计，不扣除退款或亲友转回的垫付款。明确使用银行卡、暂时没有匹配银行扣款的平台消费单列为「仅平台标注」。有重复候选时，卡付款先按银行一侧计入。内部转账可以在明细中查看。</p>
     <p>自己的账户间充值、提现、还款等默认排除。给他人转账通常仍计收支，可手动修改。支出图表按退款前金额显示。已关闭交易不计入。</p>
     <h3>结果取决于导入范围</h3>
-    <p>每条原始记录只在账本中保留一份。没有交易号时，用日期、方向、金额、余额或摘要等信息比对重复导入。没有流水的日子无法判断是否漏导。请核对三份原账单覆盖同一月份。</p>
+    <p>每条原始记录只在账本中保留一份。没有交易号时，用日期、方向、金额、余额或摘要等信息比对重复导入。「导入账单」按平台和银行卡分别检查日期范围。空档只提示可能遗漏，请核对原件，也可标记已确认没有流水的日期。</p>
   </div>`,btn('close','知道了','','btn primary'),'wideModal');
 }
 export function monthPicker(m,year=Number(m.month.slice(0,4))) {
@@ -97,7 +97,7 @@ export function coverageDialog(m) {
       ${c.count?btn('sourceNet',c.source==='cmb'?'仅看这部分':'查看明细','','link',`data-source="${c.source==='cmb'?'direct':c.source}"`):btn('goImport','补充账单','','link')}</div>`).join('')}
     <div class="sourceSum"><b>合计净支出</b><strong class="numeric push">${money(s.net,m)}</strong></div></div>
     <p class="footnote">日期为${periodWord(m)}读到的首末交易日，请对照原件检查导入范围。${outside?'有 '+outside+' 笔银行流水已合并到其他月份的支付记录。':''}${s.reviewCount?'待核对交易暂按当前归类计算。':''}</p>`,
-    btn('goImport','查看导入历史','FolderOpen','btn'),'wideModal');
+    (m.demo?'':btn('goRanges','检查账单完整性','CalendarDays'))+btn('importHistory','查看导入历史','FolderOpen','btn'),'wideModal');
 }
 export function categoriesDialog(m) {
   const s=m.totals;

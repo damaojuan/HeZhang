@@ -9,6 +9,9 @@ import {desktop,writeTheme,loadLedger,saveLedger,writeBackup,decryptCopy,writeCs
 import {importFile} from './import.js';
 import {accountPage,editCard,bindDialog} from './accounts-view.js';
 import {buildPreview,rebuildPreview} from './bank-import.js';
+import {correctPeriod,confirmQuiet,removeExtraPeriod} from './coverage.js';
+import {bounds,userPeriod} from './period.js';
+import {rangeDetails,editRange} from './coverage-view.js';
 import {isBank,saveCard,changeCard,bindBatch} from './accounts.js';
 import {assignReturn,removeReturn} from './reimburse.js';
 import {showCheckout,confirmedCheckout} from './combined-view.js';
@@ -166,6 +169,11 @@ function previewImport(good,errors){
 function updatePreview(options){
   m.preview=rebuildPreview(m.ledger,m.preview,options);
   render();
+}
+function revisePeriod(index,period){
+  const originals=m.preview.originals.map((file,j)=>j===index?{...file,overridePeriod:period}:file);
+  const updated=rebuildPreview(m.ledger,m.preview,{originals});
+  dismiss();m.preview=updated;render();
 }
 function updateBinding(group,id,positive){
   const previous=m.preview.bindings;
@@ -343,6 +351,11 @@ async function command(action,a) {
     case 'resetEdit': await persist(setEdit(m.ledger,id,null),'已恢复自动归类');break;
     case 'new':if(canEdit()) manual(m);break;
     case 'deleteManual':confirmRemove(m.ledger.batches.find(b=>b.rows[0]?.id===id)?.id);break;
+    case 'goRanges':
+      navigate('import');
+      $('rangeTitle')?.focus({preventScroll:true});
+      $('rangeTitle')?.scrollIntoView({block:'start'});
+      break;
     case 'importHistory':
       navigate('import');
       $('importHistory')?.focus({preventScroll:true});
@@ -385,6 +398,19 @@ async function command(action,a) {
     case 'choose':openFiles(m.page==='import'?m.sourceMode:'');break;
     case 'chooseSource':openFiles(source);break;
     case 'cancelImport':m.preview=null;m.scan=null;render(true);break;
+    case 'rangeDetails':rangeDetails(m.ledger,value,show);break;
+    case 'editRange':if(!m.demo&&canEdit())editRange(m,a,show);break;
+    case 'resetRange':if(m.preview)revisePeriod(+a.index,undefined);break;
+    case 'quietRange':
+      ask('确认这段时间没有流水？',`<p>${h(a.from)} 至 ${h(a.to)} 将不再提示遗漏。之后可以撤销确认，也可以照常补导这段时间的账单。</p>`,
+        '确认无流水','commitQuiet',`data-value="${h(value)}" data-from="${h(a.from)}" data-to="${h(a.to)}"`);
+      break;
+    case 'commitQuiet':
+      if(!m.demo&&!m.preview&&canEdit())await persist(confirmQuiet(m.ledger,value,a.from,a.to),'已确认这段时间没有流水');
+      break;
+    case 'removeRange':
+      if(!m.demo&&!m.preview&&canEdit())await persist(removeExtraPeriod(m.ledger,id),'已撤销范围标记，原始流水不变');
+      break;
     case 'dropFile':{
       const remaining=m.preview.originals.filter((_,j)=>j!==+a.index);
       if(!remaining.length&&!m.preview.errors.length){m.preview=null;render(true);}
@@ -393,11 +419,14 @@ async function command(action,a) {
     }
     case 'commitImport':{
       const added=m.preview?.supplemented||[];
-      if((!m.preview?.batches.length&&!added.length)||m.demo||m.preview.unresolved||previewNeedsCheck(m.preview)&&!$('acceptWarnings')?.checked) break;
-      const target=m.preview.batches.length?latest(m.preview):added[0].day.slice(0,7);
+      const extra=m.preview?.continuity?.supplemental||0;
+      if((!m.preview?.batches.length&&!added.length&&!extra)||m.demo||m.preview.unresolved||previewNeedsCheck(m.preview)&&!$('acceptWarnings')?.checked) break;
+      const target=m.preview.batches.length?latest(m.preview):added[0]?.day.slice(0,7);
       const n=m.preview.batches.reduce((a,b)=>a+b.rows.length,0);
-      const msg=[n?'已导入 '+n+' 条流水':'',added.length?'已补全 '+added.length+' 笔付款卡':''].filter(Boolean).join('，');
-      await persist(m.preview.ledger,msg,{after:()=>{switchMonth(target);m.page='home';}});break;
+      const msg=[n?'已导入 '+n+' 条流水':'',added.length?'已补全 '+added.length+' 笔付款卡':'',extra?'已补充 '+extra+' 个账单范围':''].filter(Boolean).join('，');
+      await persist(m.preview.ledger,msg,target?{after:()=>{switchMonth(target);m.page='home';}}:{});
+      if(!target)$('rangeTitle')?.scrollIntoView({block:'start'});
+      break;
     }
     case 'removeBatch':confirmRemove(id);break;
     case 'commitRemove':await persist(withoutBatch(m.ledger,id),'记录已移除');break;
@@ -428,7 +457,13 @@ async function command(action,a) {
 async function submitForm(event) {
   const form=event.target;
   const f=Object.fromEntries(new FormData(form).entries());
-  if(form.id==='accountForm'){
+  if(form.id==='periodForm'){
+    if(m.demo||!canEdit())return;
+    if(form.dataset.index!==undefined){
+      const index=+form.dataset.index;
+      revisePeriod(index,userPeriod(f.from,f.to,bounds(m.preview.originals[index].rows)));
+    }else await persist(correctPeriod(m.ledger,form.dataset.anchor,f.from,f.to),'已更新账单范围，收支不变');
+  }else if(form.id==='accountForm'){
     const id=form.dataset.id,group=form.dataset.group;
     const base=group?{...m.ledger,cards:m.preview.cards}:m.ledger;
     if(id&&!f.type)f.type=base.cards.find(c=>c.id===id).type;

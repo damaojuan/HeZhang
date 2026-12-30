@@ -1,6 +1,7 @@
 import {readBank,readTail,readType,CMB} from './accounts.js';
 import {parseTable,detectHeader} from './parse.js';
 import {norm,clean} from './values.js';
+import {addHeaderPeriod} from './period.js';
 
 const firstDate=/^(\d{4}[-./年]\d{1,2}[-./月]\d{1,2}日?|\d{8})/;
 const record=/^(\d{4}[-./年]\d{1,2}[-./月]\d{1,2}日?|\d{8})(\d{1,2}:\d{2}(?::\d{2})?)?(CNY|RMB|人民币(?:元)?|¥)?([+−–-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})([+−–-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})(.*)$/i;
@@ -148,6 +149,14 @@ function tabularStatement(groups,identity) {
 
 export function parsePdfPages(pages,{name=''}={}) {
   const groups=pages.map(groupLines),info=statementInfo(groups,name);
+  const intro=[];
+  for(const line of groups[0]||[]){
+    if(firstDate.test(line.text)||/交易金额|借方金额|账户余额|入账金额|支出金额/.test(line.text))break;
+    intro.push(line.runs.map(r=>r.text).join(' '));
+  }
+  return addHeaderPeriod(parseStatement(groups,info),intro);
+}
+function parseStatement(groups,info){
   const first=firstHeader(groups);
   // Retain the existing dense text layout, including single-run and broken
   // glyph rows. Its layout alone is never evidence of a particular issuer.
@@ -160,7 +169,7 @@ export function parsePdfPages(pages,{name=''}={}) {
   }
   const table=[heading],issues=[],locations=[];
   let peerEdge,descriptionEdge,headerFound=false;
-  for (let pageNo=1;pageNo<=pages.length;pageNo++) {
+  for (let pageNo=1;pageNo<=groups.length;pageNo++) {
     const lines=groups[pageNo-1];
     const pageText=lines.map(line=>line.text).join('');
     if(/交易金额/.test(pageText)&&/(联机|账户|帐户|交易后|账面|可用)?余额/.test(pageText)) headerFound=true;

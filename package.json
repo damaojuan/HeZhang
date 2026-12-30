@@ -1,12 +1,12 @@
 {
   "name": "hezhang-local-ledger",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "description": "合账本，离线整理微信、支付宝、储蓄卡与信用卡流水的 Windows 与 macOS 桌面账本",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "test:ui": "node tools/test-onboarding.mjs && node tools/test-accounts.mjs && node tools/test-design.mjs && node tools/test-combined.mjs && node tools/test-repay.mjs && node tools/test-chaobao.mjs && node tools/test-card.mjs && node tools/test-bankpdf.mjs",
+    "test:ui": "node tools/test-onboarding.mjs && node tools/test-accounts.mjs && node tools/test-design.mjs && node tools/test-combined.mjs && node tools/test-repay.mjs && node tools/test-chaobao.mjs && node tools/test-card.mjs && node tools/test-bankpdf.mjs && node tools/test-coverage.mjs",
     "test:mac": "node tools/test-macos.mjs",
     "test:volume": "node tools/volume.mjs"
   },

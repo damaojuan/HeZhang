@@ -1,4 +1,5 @@
 import {readBank,readType,readTail,CMB} from './accounts.js';
+import {addHeaderPeriod} from './period.js';
 import {clean, label, norm, mask, amount, dateTime, parseTime, uuid, sources} from './values.js';
 
 export function decodeText(bytes) {
@@ -205,7 +206,7 @@ export function parseTable(table, {name='',source='',location=''}={}) {
     const check=checkBalances(rows);
     if(check) warnings.push(check);
   }
-  return {source:selected, rows, issues, warnings};
+  return addHeaderPeriod({source:selected, rows, issues, warnings},table.slice(0,header.index).map(row=>row.join(' ')));
 }
 
 // CMB statements may be in chronological or reverse chronological order.

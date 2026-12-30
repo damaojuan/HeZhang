@@ -6,9 +6,11 @@
 
 [**下载 Mac 版**](https://github.com/damaojuan/HeZhang/releases/latest/download/HeZhang-macOS-universal.dmg)　·　[安装与首次打开](#安装与首次打开)　·　[从 Windows 迁移](#从-windows-迁移)　·　[导入和对账手册](../docs/guide.md)　·　[从源码构建](#从源码构建)
 
+续导时请先看「导入账单」里的[账单完整性检查](../docs/guide.md#账单完整性检查)。它会分别记住微信、支付宝和每张银行卡的覆盖日期，标出可能需要补导的时段。
+
 ## 安装与首次打开
 
-[v1.7.0 版本说明与 SHA-256](https://github.com/damaojuan/HeZhang/releases/tag/v1.7.0)　·　当前 Mac 版使用临时签名（ad hoc），尚无 Apple Developer ID 签名和公证。首次打开时，系统可能提示无法验证开发者。
+[最新版本说明与 SHA-256](https://github.com/damaojuan/HeZhang/releases/latest)　·　当前 Mac 版使用临时签名（ad hoc），尚无 Apple Developer ID 签名和公证。首次打开时，系统可能提示无法验证开发者。
 
 1. 从[发布页](https://github.com/damaojuan/HeZhang/releases/latest)下载 `HeZhang-macOS-universal.dmg`，先核对来源和版本。在「终端」输入 `shasum -a 256 `，保留最后一个空格，把安装文件拖到终端里，按回车。将结果与**同一版本**的 SHA-256 逐位对照。若不一致，请停止安装。
 2. 打开磁盘映像，把「合账本」拖入「应用程序」文件夹。推出安装磁盘，再从「应用程序」打开合账本。

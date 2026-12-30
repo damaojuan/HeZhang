@@ -2,6 +2,7 @@
 // and all duplicate keys from the original rows when the target card changes.
 import {isBank,isWallet,hintFor,matchesCard,resolveCard,cardKey,CMB} from './accounts.js';
 import {checkBalances} from './parse.js';
+import {checkImport} from './coverage.js';
 import {stageImports} from './ledger.js';
 import {reconcile,summarize} from './match.js';
 import {interpret} from './classify.js';
@@ -94,7 +95,8 @@ export function buildPreview(ledger,originals,errors=[],decisions={},bindings={}
     }
   }
   preview.ledger.cards=cards.map(c=>signs.get(c.id)?.size===1?{...c,positiveExpense:[...signs.get(c.id)][0]}:c);
-  return {...preview,bindings,originals,errors,openGroups,cards,
+  const continuity=checkImport(ledger,preview);
+  return {...preview,bindings,originals,errors,openGroups,cards,continuity,
     summary:{links:simulated.links.length,review:summarize(simulated,'').reviewCount}};
 }
 export function rebuildPreview(ledger,preview,options={}){

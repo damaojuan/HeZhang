@@ -1,4 +1,6 @@
 import {emptyLedger,stageImports,validate} from '../ui/ledger.js';
+import {buildPreview} from '../ui/bank-import.js';
+import {coverageHistory} from '../ui/coverage.js';
 import {summarize,reconcile} from '../ui/match.js';
 import {uuid,pad} from '../ui/values.js';
 import assert from 'node:assert/strict';
@@ -27,5 +29,13 @@ assert.equal(all.net,Array.from({length:12},(_,m)=>summarize(book,'2026-'+pad(m+
 console.time('duplicate imports');
 assert.equal(stageImports(state,files.reverse()).batches.length,0);
 console.timeEnd('duplicate imports');
+console.time('check imported dates');
+const repeated=buildPreview(state,files);
+assert.equal(repeated.batches.length,0);
+assert.equal(repeated.continuity.comparisons.reduce((n,x)=>n+x.duplicate,0),all.rows.length);
+assert.equal(repeated.continuity.comparisons.filter(x=>x.overlap>0).length,2);
+assert.equal(coverageHistory(repeated.ledger).unassigned,1);
+assert.equal(repeated.continuity.supplemental,0);
+console.timeEnd('check imported dates');
 console.log({size:Buffer.byteLength(JSON.stringify(state)),raw:all.rows.length,links:all.links.length,count:all.entries.length,expectedTotalFen:expected});
 

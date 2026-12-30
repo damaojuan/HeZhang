@@ -91,6 +91,8 @@ try {
   const result=await page.evaluate(()=>window.fixture);
   assert.equal(result.rev,3);assert.equal(result.theme,'light');
   const bankRows=JSON.parse(result.text).batches.find(b=>b.source==='cmb')?.rows;
+  const period=JSON.parse(result.text).statementRanges.find(p=>p.anchor===bankRows[0].id);
+  assert.deepEqual([period.from,period.to,period.basis],['2030-02-01','2030-02-28','header']);
   assert.deepEqual(bankRows.map(r=>[r.day,r.flow,r.cents,r.balance]),[
     ['2030-02-04','out',2638,10000],['2030-02-05','in',2000,12000],['2030-02-06','in',1238,13238]]);
   assert.match(result.csv,/云间咖啡/);assert.doesNotMatch(result.backup,/云间咖啡/);
@@ -154,7 +156,7 @@ try {
   zip.file('支付宝交易明细.csv','\ufeff交易时间,交易分类,交易对方,商品说明,收/支,金额,收/付款方式,交易状态,交易订单号\n2026-12-11 09:18:00,日用购物,示例商店,文具,支出,88.00,账户余额,交易成功,offline-import-789');
   const x=new JSZip();
   const xml=e=>'<t>'+e+'</t>';
-  const rows=[['交易日期','交易金额','交易摘要','交易对方'],['2026-12-08','-15.50','消费','测试店铺']];
+  const rows=[['起始日期','2026-12-01'],['截止日期','2026-12-26'],['交易日期','交易金额','交易摘要','交易对方'],['2026-12-08','-15.50','消费','测试店铺']];
   x.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
   x.file('xl/workbook.xml','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="银行卡"/></sheets></workbook>');
   x.file('xl/worksheets/sheet1.xml','<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((cells,i)=>'<row r="'+(i+1)+'">'+cells.map((t,c)=>'<c r="'+String.fromCharCode(65+c)+(i+1)+'" t="inlineStr"><is>'+xml(t)+'</is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>');
@@ -163,6 +165,8 @@ try {
   await idle();await page.waitForSelector('.previewTop');
   assert.match(await inspect(),/2\s*新增流水/);
   assert.equal(await page.locator('.fileError').count(),0);
+  assert.match(await inspect(),/账单完整性检查/);
+  assert.match(await page.locator('.rangeFile').allInnerTexts().then(a=>a.join(' ')),/2026-12-01 至 2026-12-26/);
   assert.equal(await page.evaluate(()=>window.fixture.rev),4);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   console.log('24 layouts, menu and ⌘V, 3 platforms, PDF + ZIP + CSV + XLSX; zero external requests.');
